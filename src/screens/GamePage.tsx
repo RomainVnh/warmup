@@ -4,7 +4,7 @@ import { api } from '../api';
 import { findGame, useApp } from '../context';
 import { GameSettings } from '../GameSettings';
 import { GameStage, wallpaperSrc } from '../GameStage';
-import { Icon, Ring, Segmented, Stat, StatusText, sourceLabel } from '../ui';
+import { Icon, LetterAvatar, Ring, Segmented, Stat, StatusText, sourceLabel } from '../ui';
 
 const shot = (game: Game, index: number) => (game.screenshots.length ? game.screenshots[index % game.screenshots.length] : game.art);
 
@@ -360,7 +360,7 @@ function Overview({ game, onTab }: { game: Game; onTab(tab: TabId): void }) {
             {game.friends.length > 0 && <p className="small muted" style={{ marginBottom: 6 }}>{online} en ligne sur {game.friends.length}</p>}
             {game.friends.slice(0, 4).map((f) => (
               <div key={f.name + f.platform} className="person">
-                <span className={`avatar${f.online ? ' on' : ''}`} aria-hidden="true">{f.name[0]}</span>
+                <LetterAvatar name={f.name} online={f.online} />
                 <div>
                   <div className="strong">{f.name}</div>
                   <div className="small muted">{f.state}</div>
@@ -479,7 +479,7 @@ function Friends({ game }: { game: Game }) {
       <p className="muted" style={{ margin: '6px 0 12px' }}>Vos amis sur ce jeu, toutes plateformes confondues.</p>
       {game.friends.map((f) => (
         <div key={f.name + f.platform} className="list-row">
-          <span className={`avatar${f.online ? ' on' : ''}`} aria-hidden="true">{f.name[0]}</span>
+          <LetterAvatar name={f.name} online={f.online} />
           <div className="grow">
             <div className="strong">{f.name}</div>
             <div className="small muted">{f.state}</div>
@@ -519,7 +519,7 @@ function Reviews({ game }: { game: Game }) {
         {list.map((r) => (
           <div key={r.author} className="review">
             <div className="row">
-              <span className="avatar sm" aria-hidden="true">{r.author[0]}</span>
+              <LetterAvatar name={r.author} className="sm" />
               <span className="strong">{r.author}</span>
               <span className="small muted">{r.hours} h de jeu</span>
               <span className="small strong row" style={{ gap: 6, marginLeft: 'auto', color: r.positive ? 'var(--text)' : 'var(--muted)' }}>

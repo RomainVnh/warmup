@@ -3,7 +3,7 @@ import { api } from './api';
 import { useApp } from './context';
 import { NotificationBell } from './Notifications';
 import { GlobalSearch } from './Search';
-import { GameArt, Icon, Logo, UserAvatar, type IconName } from './ui';
+import { GameArt, Icon, Logo, UserAvatar, initial, letterStyle, type IconName } from './ui';
 
 // Coque de l'application : tout flotte sur le contenu, sans barre de titre ni menu en colonne.
 // - en haut à gauche, le logo (retour à l'accueil) ;
@@ -73,7 +73,7 @@ export function FriendsRail({ active }: { active: string }) {
         const tip = `${f.name} · ${playing ? `joue à ${playing}` : f.online ? 'en ligne' : 'hors ligne'}`;
         return (
           <a key={f.name} href={`#/friends/${encodeURIComponent(f.name)}`} className={`friend-dot${f.online ? ' on' : ''}${playing ? ' playing' : ''}`} aria-label={tip} data-tip={tip}>
-            <span className="friend-face" aria-hidden="true">{f.name[0]?.toUpperCase()}</span>
+            <span className="friend-face avatar letter" style={letterStyle(f.name)} aria-hidden="true">{initial(f.name)}</span>
             <span className="friend-state" aria-hidden="true" />
           </a>
         );

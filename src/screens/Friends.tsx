@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FriendStatus, Game } from '../../shared/types';
 import { findGame, useApp } from '../context';
-import { GameArt, Icon, Segmented, Stat } from '../ui';
+import { GameArt, Icon, LetterAvatar, Segmented, Stat } from '../ui';
 
 type Filter = 'all' | 'playing' | 'joinable';
 
@@ -34,7 +34,7 @@ export function Friends({ selected }: { selected: string }) {
     return (
       <li key={item.name}>
         <a className={`fr-row${current ? ' active' : ''}`} href={friendHref(item.name)} aria-current={current ? 'true' : undefined}>
-          <span className={`avatar${item.online ? ' on' : ' off'}`} aria-hidden="true">{item.name[0]}</span>
+          <LetterAvatar name={item.name} online={item.online} />
           <span className="fr-row-text">
             <span className="strong">{item.name}</span>
             <span className="small muted">{item.online ? (game ? `Joue à ${game.title}` : 'En ligne') : `${item.state} · ${item.since.toLowerCase()}`}</span>
@@ -110,7 +110,7 @@ function FriendProfile({ friend, onJoin }: { friend: FriendStatus; onJoin(friend
       </div>
 
       <div className="fr-id">
-        <span className={`avatar lg${friend.online ? ' on' : ''}`} aria-hidden="true">{friend.name[0]}</span>
+        <LetterAvatar name={friend.name} online={friend.online} className="lg" />
         <div className="fr-id-text">
           <h2 className="fr-name">{friend.name}</h2>
           <p className="fr-tagline">{friend.tagline}</p>

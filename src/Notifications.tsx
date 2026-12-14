@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Notice, NoticeKind, Snapshot } from '../shared/types';
 import { findGame, useApp } from './context';
-import { GameArt, Icon, type IconName } from './ui';
+import { GameArt, Icon, LetterAvatar, type IconName } from './ui';
 
 const KIND: Record<NoticeKind, { icon: IconName; label: string }> = {
   update: { icon: 'download', label: 'Mises à jour' },
@@ -24,7 +24,7 @@ function NoticeArt({ notice, data }: { notice: Notice; data: Snapshot }) {
   if (notice.friend) {
     return (
       <span className="notice-art round">
-        <span className="avatar on" aria-hidden="true">{notice.friend[0]}</span>
+        <LetterAvatar name={notice.friend} online />
         {game && <span className="notice-mini"><GameArt game={game} kind="cover" lazy /></span>}
       </span>
     );

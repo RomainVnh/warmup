@@ -1073,7 +1073,7 @@ a.list-row .link { flex: none; }
 .rail .bell-panel { top: auto; bottom: -120px; right: auto; left: calc(100% + 18px); max-width: calc(100vw - 140px); }
 .friend-dot { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .friend-face { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #3a3a42, #1b1b20); color: var(--text); font-weight: 600; font-size: 14px; filter: grayscale(1); opacity: 0.55; transition: transform 0.15s; }
-.friend-dot.on .friend-face { opacity: 1; filter: none; background: linear-gradient(145deg, #4b4b55, #24242a); }
+.friend-dot.on .friend-face { opacity: 1; filter: none; }
 .friend-dot.playing .friend-face { box-shadow: 0 0 0 2px #fff; }
 .friend-dot:hover .friend-face { transform: scale(1.08); }
 .friend-state { position: absolute; right: 3px; bottom: 3px; width: 11px; height: 11px; border-radius: 50%; background: #55555c; box-shadow: 0 0 0 2px #0c0c0e; }
@@ -1205,3 +1205,13 @@ a.list-row .link { flex: none; }
 .wall-details .wall-check { top: 6px; right: 6px; width: 20px; height: 20px; }
 .wall-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--line-strong) !important; background: transparent !important; color: var(--text-2); }
 .wall-add:hover { color: var(--text); border-color: var(--text-2) !important; }
+
+/* Avatars à lettre : dégradé de gris à peine teinté, reflet, motif propre à chaque nom, initiale en Space Grotesk */
+.avatar.letter { background: var(--motif), radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.22), transparent 55%), linear-gradient(150deg, hsl(var(--h) 12% var(--l1)), hsl(var(--h) 12% var(--l2))); color: #fff; font-family: var(--body); font-weight: 600; font-size: 1.05em; letter-spacing: -0.02em; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 3px 10px rgba(0, 0, 0, 0.35); }
+.avatar.letter.off { filter: grayscale(1) brightness(0.8); }
+.avatar.letter.off::after { content: none; }
+.avatar.letter.lg { font-size: 36px; }
+.friend-face.avatar.letter { width: 38px; height: 38px; font-size: 15px; opacity: 1; }
+.friend-dot:not(.on) .friend-face.avatar.letter { filter: grayscale(1) brightness(0.65); }
+.friend-dot.on .friend-face.avatar.letter { filter: none; }
+.pill-profile .avatar.letter { font-size: 16px; }

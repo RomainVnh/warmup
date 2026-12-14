@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Game, Status, Tile } from '../shared/types';
 import { useApp } from './context';
 
@@ -170,7 +170,42 @@ export function Stat({ value, unit, label }: { value: ReactNode; unit?: string; 
 // Icône du joueur : son image importée, sinon l'initiale de son pseudo.
 export function UserAvatar({ name, image, className = '' }: { name: string; image: string; className?: string }) {
   if (image) return <img className={`avatar ${className}`} src={image} alt="" />;
-  return <span className={`avatar ${className}`} aria-hidden="true">{(name[0] ?? 'J').toUpperCase()}</span>;
+  return <LetterAvatar name={name || 'Joueur'} className={className} />;
+}
+
+/** Première lettre d'un nom, sans accent ni signe : « Éloïse » → « E », « _Nox » → « N ». */
+export function initial(name: string): string {
+  const letter = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z0-9]/)?.[0];
+  return (letter ?? '?').toUpperCase();
+}
+
+// Motifs discrets posés sur l'avatar, un par personne : bande en biais, anneau, quart de disque, moitié.
+const MOTIFS = [
+  'linear-gradient(135deg, transparent 44%, rgba(255, 255, 255, 0.14) 44%, rgba(255, 255, 255, 0.14) 62%, transparent 62%)',
+  'radial-gradient(circle at 100% 100%, transparent 36%, rgba(255, 255, 255, 0.15) 37%, rgba(255, 255, 255, 0.15) 46%, transparent 47%)',
+  'radial-gradient(circle at 0% 100%, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0.13) 44%, transparent 45%)',
+  'linear-gradient(90deg, rgba(255, 255, 255, 0.1) 50%, transparent 50%)'
+];
+
+/** Style d'un avatar à lettre, tiré du nom : toujours le même pour une même personne, en gris légèrement teintés. */
+export function letterStyle(name: string): CSSProperties {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return {
+    '--h': String(hash % 360),
+    '--l1': `${40 + (hash % 7) * 2}%`,
+    '--l2': `${17 + ((hash >>> 3) % 5)}%`,
+    '--motif': MOTIFS[(hash >>> 5) % MOTIFS.length]
+  } as CSSProperties;
+}
+
+/** Avatar à lettre : dégradé de gris, reflet, motif propre à chaque nom, initiale en Space Grotesk. */
+export function LetterAvatar({ name, className = '', online }: { name: string; className?: string; online?: boolean }) {
+  return (
+    <span className={`avatar letter ${online === undefined ? '' : online ? 'on' : 'off'} ${className}`.replace(/\s+/g, ' ').trim()} style={letterStyle(name)} aria-hidden="true">
+      {initial(name)}
+    </span>
+  );
 }
 
 // Réduit une image choisie par le joueur à un carré de 256 px, recadré au centre, pour en faire une icône légère.

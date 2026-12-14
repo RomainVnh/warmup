@@ -66,6 +66,7 @@ Lanceur de jeux PC (Electron, React, TypeScript). Promesse : chaque jeu démarre
 - Les actualités affichées sont les vraies annonces de chaque jeu, avec l'image de l'article (`shared/news-data.ts`, fichier généré, images dans `public/art/<jeu>/news/`).
 - Pas de halo coloré tiré du visuel d'un jeu derrière les pages ordinaires : leur fond reste noir. Seuls l'accueil et la fiche d'un jeu montrent le visuel en plein écran.
 - Chaque visuel de jeu fait au moins 1920 × 1080. Sans image assez grande, afficher un fond sobre avec le titre plutôt qu'une image floue.
+- Avatars sans photo : `LetterAvatar` (`src/ui.tsx`), initiale sans accent sur un dégradé de gris à peine teinté, avec reflet et un motif propre à chaque nom (`letterStyle`). Toujours le même rendu pour une même personne.
 - Logo : trois traits arrondis et penchés (`Logo` dans `src/ui.tsx`, dessiné dans la couleur du texte). Icônes de l'application dans `build/` (`icon.icns`, `icon.ico`, `icon.png`), icône d'onglet dans `public/`.
 - Vrais éléments `button`, `a`, `input` avec libellé. Zones cliquables de 44 px au moins.
 - La fenêtre de lancement s'affiche avant le jeu, dure deux à trois secondes, montre les contrôles en clair puis un résultat concret, porte la mention « Optimised by Warmup » et peut être désactivée dans les réglages.
