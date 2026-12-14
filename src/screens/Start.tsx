@@ -1,6 +1,6 @@
 import { useApp } from '../context';
 import type { Game } from '../../shared/types';
-import { Icon, Logo, type IconName } from '../ui';
+import { Icon, type IconName } from '../ui';
 
 // Premiers pas dans une application vierge : ce que Warmup a déjà trouvé, ce qu'il reste à faire,
 // et ce qu'il mesurera pendant les parties. Chaque étape se coche d'elle-même, d'après ce qui est réellement lu sur le PC.
@@ -119,7 +119,6 @@ export function StartPage() {
   return (
     <div className="page start-page">
       <header className="start-head">
-        <Logo size={44} />
         <span className="eyebrow">Bienvenue</span>
         <h1 className="start-title">Chaque partie démarre dans de bonnes conditions.</h1>
         <p className="start-lead">

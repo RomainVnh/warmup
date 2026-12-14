@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Game, Source } from '../../shared/types';
 import { api } from '../api';
 import { useApp } from '../context';
-import { EmptyState, GameArt, GameCard, Icon, Segmented, StatusText, hoursLabel, sourceLabel } from '../ui';
+import { EmptyState, GameArt, Icon, Segmented, StatusText, hoursLabel, sourceLabel } from '../ui';
 
 type SourceFilter = 'all' | Source;
 type StateFilter = 'all' | 'ok' | 'warn' | 'favorites' | 'absent';
@@ -107,49 +107,72 @@ export function Library({ initialQuery }: { initialQuery: string }) {
 
   const sources = SOURCES.filter((s) => data.games.some((g) => g.source === s));
 
+  // Première rangée : tous, favoris, puis chaque plateforme présente. Deuxième rangée : recherche, tri, ajout.
+  const shelf: { value: string; label: string; count: number }[] = [
+    { value: 'all', label: 'Tous', count: data.games.length },
+    { value: 'favorites', label: 'Favoris', count: data.games.filter((g) => favorites.has(g.id)).length },
+    ...sources.map((s) => ({ value: s, label: sourceLabel(s), count: data.games.filter((g) => g.source === s).length }))
+  ];
+  const shelfValue = state === 'favorites' ? 'favorites' : source;
+  const pickShelf = (value: string) => {
+    if (value === 'favorites') {
+      setSource('all');
+      setState('favorites');
+    } else {
+      setSource(value as SourceFilter);
+      if (state === 'favorites') setState('all');
+    }
+  };
+  const SORTS: { value: Sort; label: string }[] = [
+    { value: 'recent', label: 'Récent' },
+    { value: 'hours', label: 'Temps' },
+    { value: 'name', label: 'A-Z' },
+    { value: 'size', label: 'Taille' }
+  ];
+
   return (
-    <div className="page">
-      <div className="page-head">
-        <div>
-          <h1 className="title">Bibliothèque</h1>
-          <p className="sub">
-            {data.games.length === 0
-              ? 'Aucun jeu pour l\'instant.'
-              : <>{data.games.length} jeu{data.games.length > 1 ? 'x' : ''}, dont {data.games.length - absentCount} installé{data.games.length - absentCount > 1 ? 's' : ''} ({totalGb} Go au total). {warnCount === 0 ? 'Tous sont prêts.' : `${warnCount} demande${warnCount > 1 ? 'nt' : ''} votre attention.`}</>}
-          </p>
-        </div>
-        <div className="row">
-          <button type="button" className="btn" disabled={collections.length >= 12} onClick={() => setCreating(true)}><Icon name="folder" size={14} />Nouvelle collection</button>
-          <button type="button" className="btn" disabled={scanning} onClick={rescan}>{scanning ? 'Analyse…' : 'Relancer l\'analyse'}</button>
-          <button type="button" className="btn btn-primary" onClick={() => void addGame()}>Ajouter un jeu</button>
+    <div className="page library-page">
+      <div className="lib-head">
+        <h1 className="lib-title">Bibliothèque <span className="muted">{data.games.length}</span></h1>
+        {data.games.length > 0 && (
+          <div className="pill-tabs" role="tablist" aria-label="Plateforme">
+            {shelf.map((o) => (
+              <button key={o.value} type="button" role="tab" aria-selected={shelfValue === o.value} onClick={() => pickShelf(o.value)}>{o.label}</button>
+            ))}
+          </div>
+        )}
+        <div className="row push">
+          <button type="button" className="btn" disabled={scanning} onClick={rescan} title="Relire la liste des jeux de vos plateformes"><Icon name="refresh" size={14} />{scanning ? 'Analyse…' : 'Relancer l\'analyse'}</button>
         </div>
       </div>
+      <p className="sub lib-sub">
+        {data.games.length === 0
+          ? 'Aucun jeu pour l\'instant.'
+          : <>{data.games.length - absentCount} installé{data.games.length - absentCount > 1 ? 's' : ''} · {totalGb.toLocaleString('fr-FR')} Go au total · {warnCount === 0 ? 'tous sont prêts' : `${warnCount} à corriger`}</>}
+      </p>
 
       {data.games.length > 0 && (
-      <div className="toolbar" style={{ marginBottom: 24 }}>
-        <label className="field">
+      <div className="lib-tools">
+        <label className="field lib-search">
           <Icon name="search" size={14} />
-          <input type="search" aria-label="Filtrer la bibliothèque" placeholder="Nom ou genre" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" aria-label="Filtrer la bibliothèque" placeholder="Rechercher…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
+        <div className="pill-tabs small" role="tablist" aria-label="Trier par">
+          {SORTS.map((o) => <button key={o.value} type="button" role="tab" aria-selected={sort === o.value} onClick={() => setSort(o.value)}>{o.label}</button>)}
+        </div>
+        <button type="button" className="chip-btn" onClick={() => void addGame()}><Icon name="plus" size={13} />Ajouter</button>
         <div className="menu" ref={filtersRef}>
-          <button type="button" className="btn" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
-            <Icon name="sliders" size={15} />
-            Filtres avancés{activeFilters ? ` · ${activeFilters}` : ''}
+          <button type="button" className="chip-btn" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+            <Icon name="sliders" size={13} />
+            Filtres{activeFilters - Number(sort !== 'recent') - Number(source !== 'all') > 0 ? ` · ${activeFilters - Number(sort !== 'recent') - Number(source !== 'all')}` : ''}
           </button>
           {filtersOpen && (
-            <div className="menu-panel filters-panel" role="group" aria-label="Filtres avancés">
+            <div className="menu-panel filters-panel" role="group" aria-label="Filtres">
               <label>
                 <span className="eyebrow">Collection</span>
                 <select className="select" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
                   <option value="">Toutes les collections</option>
                   {collections.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.gameIds.length}</option>)}
-                </select>
-              </label>
-              <label>
-                <span className="eyebrow">Plateforme</span>
-                <select className="select" value={source} onChange={(e) => setSource(e.target.value as SourceFilter)}>
-                  <option value="all">Toutes les plateformes</option>
-                  {sources.map((s) => <option key={s} value={s}>{sourceLabel(s)} · {data.games.filter((g) => g.source === s).length}</option>)}
                 </select>
               </label>
               <label>
@@ -162,15 +185,7 @@ export function Library({ initialQuery }: { initialQuery: string }) {
                   <option value="absent">Non installés</option>
                 </select>
               </label>
-              <label>
-                <span className="eyebrow">Trier par</span>
-                <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                  <option value="recent">Joué récemment</option>
-                  <option value="name">Nom</option>
-                  <option value="hours">Temps de jeu</option>
-                  <option value="size">Place sur le disque</option>
-                </select>
-              </label>
+              <button type="button" className="btn" disabled={collections.length >= 12} onClick={() => { setCreating(true); setFiltersOpen(false); }}><Icon name="folder" size={14} />Nouvelle collection</button>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <button type="button" className="btn" disabled={!activeFilters} onClick={resetFilters}>Réinitialiser</button>
                 <button type="button" className="btn btn-primary" onClick={() => setFiltersOpen(false)}>Voir {games.length} jeu{games.length > 1 ? 'x' : ''}</button>
@@ -178,6 +193,7 @@ export function Library({ initialQuery }: { initialQuery: string }) {
             </div>
           )}
         </div>
+        {(query || activeFilters > 0) && <button type="button" className="pill-icon" aria-label="Effacer la recherche et les filtres" onClick={() => { resetFilters(); setQuery(''); }}><Icon name="close" size={14} /></button>}
         <span className="push">
           <Segmented<View> label="Affichage" value={view} onChange={setView} options={[{ value: 'grid', label: 'Jaquettes' }, { value: 'list', label: 'Liste' }]} />
         </span>
@@ -227,8 +243,8 @@ export function Library({ initialQuery }: { initialQuery: string }) {
           </EmptyState>
         )
       ) : view === 'grid' ? (
-        <div className="cover-grid">
-          {games.map((g) => <GameCard key={g.id} game={g} />)}
+        <div className="lib-grid">
+          {games.map((g) => <LibCard key={g.id} game={g} />)}
         </div>
       ) : (
         <div>
@@ -247,6 +263,31 @@ export function Library({ initialQuery }: { initialQuery: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Jaquette de la bibliothèque : étoile des favoris dans le coin, bouton « Jouer » au survol, nom dessous. */
+function LibCard({ game }: { game: Game }) {
+  const { favorites, toggleFavorite, installed, play } = useApp();
+  const favorite = favorites.has(game.id);
+  const present = installed.has(game.id);
+  return (
+    <div className={`lib-card${present ? '' : ' absent'}`}>
+      <a className="lib-cover" href={`#/game/${game.id}`} aria-label={game.title}>
+        <GameArt game={game} kind="cover" lazy />
+        {!present && <span className="cover-flag"><Icon name="download" size={13} stroke={2.2} />Non installé</span>}
+        {present && game.status === 'warn' && <span className="lib-warn" title={game.statusLabel}><Icon name="warn" size={12} stroke={2.4} /></span>}
+      </a>
+      <button type="button" className={`lib-star${favorite ? ' on' : ''}`} aria-pressed={favorite} aria-label={favorite ? `Retirer ${game.title} des favoris` : `Ajouter ${game.title} aux favoris`} onClick={() => toggleFavorite(game.id)}>
+        <Icon name="star" size={13} filled={favorite} />
+      </button>
+      {present && (
+        <button type="button" className={`lib-play${game.status === 'warn' ? ' warn' : ''}`} aria-label={`${game.status === 'warn' ? 'Corriger et jouer à' : 'Jouer à'} ${game.title}`} onClick={() => play(game)}>
+          <Icon name="play" size={15} filled />
+        </button>
+      )}
+      <a className="lib-name" href={`#/game/${game.id}`} tabIndex={-1}>{game.title}</a>
     </div>
   );
 }
