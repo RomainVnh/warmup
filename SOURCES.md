@@ -99,6 +99,7 @@ Space Grotesk et JetBrains Mono, installées par les paquets `@fontsource` (lice
 | Grand Theft Auto V | `gta-5` | Steam | 3240220 | Version améliorée |
 | Resident Evil Requiem | `resident-evil-requiem` | Steam | 3764200 | Pas de logo, titre écrit |
 | Silent Hill: Townfall | `silent-hill-townfall` | Steam | 1636440 | Pas de logo, titre écrit |
+| The Witcher IV | `the-witcher-4` | CD PROJEKT RED | — | Pas encore sorti (2028). Actualités : annonce officielle du 11 décembre 2026 (cdprojekt.com), vidéo de Michał Nowakowski du 24 août 2026 et démo technique de l'Unreal Fest du 3 juin 2025 (presse spécialisée). Visuels à ajouter dès que la page Steam du jeu sera lisible |
 
 Le « Source » indique d'où viennent les données, pas la plateforme affichée dans la fiche du jeu.
 

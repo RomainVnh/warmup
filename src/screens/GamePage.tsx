@@ -61,7 +61,7 @@ export function GamePage({ id, initialTab }: { id: string; initialTab: string })
     <>
       <GameStage
         game={game}
-        kicker={warn && installed.has(game.id) ? undefined : installed.has(game.id) ? `Prêt · ${game.checks.length} points vérifiés` : 'Non installé'}
+        kicker={game.version === 'Pas encore sorti' ? `Sortie prévue en ${game.year}` : warn && installed.has(game.id) ? undefined : installed.has(game.id) ? `Prêt · ${game.checks.length} points vérifiés` : 'Non installé'}
         extra={<button type="button" className="glass-btn icon" aria-label={`Paramètres de ${game.title} : lancement, fichiers, désinstallation`} title="Paramètres du jeu" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><Icon name="gear" size={16} /></button>}
       />
 
