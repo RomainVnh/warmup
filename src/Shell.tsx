@@ -48,8 +48,6 @@ export function LeftRail({ active }: { active: string }) {
       <RailLink href="#/reports" icon="history" label="Bilans des parties" active={active === 'reports' || active === 'report'} />
       <RailLink href="#/diagnostic" icon="pulse" label={issues ? `Diagnostic : ${issues} point${issues > 1 ? 's' : ''} à corriger` : 'Diagnostic du PC'} active={active === 'diagnostic'} flag={issues > 0} />
       <RailLink href="#/journal" icon="list" label="Journal des corrections" active={active === 'journal'} />
-      <RailLink href="#/assistant" icon="chat" label="Coach, l'assistant" active={active === 'assistant'} />
-      {data.demo && <RailLink href="#/mods" icon="layers" label="Mods" active={active === 'mods'} />}
       <span className="rail-sep" aria-hidden="true" />
       <NotificationBell />
       <RailLink href="#/settings" icon="sliders" label="Réglages" active={active === 'settings'} />
