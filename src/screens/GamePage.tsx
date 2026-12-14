@@ -3,7 +3,8 @@ import type { Game } from '../../shared/types';
 import { api } from '../api';
 import { findGame, useApp } from '../context';
 import { GameSettings } from '../GameSettings';
-import { GameArt, GameLogo, Icon, PlayButton, Ring, Segmented, Stat, StatusText, sourceLabel } from '../ui';
+import { GameStage, wallpaperSrc } from '../GameStage';
+import { Icon, Ring, Segmented, Stat, StatusText, sourceLabel } from '../ui';
 
 const shot = (game: Game, index: number) => (game.screenshots.length ? game.screenshots[index % game.screenshots.length] : game.art);
 
@@ -29,7 +30,7 @@ type TabId = (typeof TABS)[number]['id'];
 const CHANGE_TAGS = ['Cause probable', 'À surveiller', 'Sans risque'];
 
 export function GamePage({ id, initialTab }: { id: string; initialTab: string }) {
-  const { data, play, favorites, toggleFavorite, installed } = useApp();
+  const { data, installed, notify } = useApp();
   const game = findGame(data, id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tab, setTab] = useState<TabId>(TABS.some((t) => t.id === initialTab) ? (initialTab as TabId) : 'apercu');
@@ -44,7 +45,6 @@ export function GamePage({ id, initialTab }: { id: string; initialTab: string })
     );
   }
 
-  const favorite = favorites.has(game.id);
   const warn = game.status === 'warn';
 
   // Version vierge : rien d'inventé. Les succès obtenus, les amis, les avis et les réglages conseillés
@@ -56,51 +56,33 @@ export function GamePage({ id, initialTab }: { id: string; initialTab: string })
   const percent = total ? Math.round((done / total) * 100) : 0;
   const warnChecks = game.checks.filter((c) => c.status === 'warn').length;
 
+  const openFolder = () => void api.openGameFolder(game.id).then((result) => notify(result.message)).catch(() => notify('Le dossier n\'a pas pu être ouvert.'));
   return (
     <>
-      <section className="hero compact">
-        <GameArt game={game} kind="art" className="hero-img" />
-        <div className="hero-shade" />
-        <div className="hero-top">
-          <a className="back" href="#/library"><Icon name="back" size={14} stroke={2} />Bibliothèque</a>
-        </div>
-        <div className="hero-body">
-          <GameLogo game={game} as="h1" />
-        </div>
-      </section>
+      <GameStage
+        game={game}
+        kicker={warn && installed.has(game.id) ? undefined : installed.has(game.id) ? `Prêt · ${game.checks.length} points vérifiés` : 'Non installé'}
+        extra={<button type="button" className="glass-btn icon" aria-label={`Paramètres de ${game.title} : lancement, fichiers, désinstallation`} title="Paramètres du jeu" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><Icon name="gear" size={16} /></button>}
+      />
 
-      <div className="playbar">
-        <PlayButton game={game} onPlay={play} />
-        <dl className="facts">
+      <div className="sheet" id="suite">
+        <header className="sheet-head">
           <div>
-            <dt>État</dt>
-            <dd>{installed.has(game.id) ? <StatusText status={game.status}>{warn ? game.statusLabel : `Prêt · ${game.checks.length} points vérifiés`}</StatusText> : `Non installé · ${game.sizeGb} Go à télécharger`}</dd>
-          </div>
-          <div><dt>Dernière partie</dt><dd>{game.lastPlayed}</dd></div>
-          <div><dt>Temps de jeu</dt><dd>{game.hours ? `${game.hours} h` : 'Jamais joué'}</dd></div>
-          {total > 0 && (
-            <div>
-              <dt>Succès</dt>
-              <dd>
-                {done} sur {total}
-                <div className="meter" role="img" aria-label={`${percent} % des succès obtenus`}><i style={{ width: `${percent}%` }} /></div>
-              </dd>
+            <h2 className="sheet-title">{game.title}</h2>
+            <div className="row" style={{ gap: 8, marginTop: 8 }}>
+              <span className="chip">{sourceLabel(game.source)}</span>
+              {game.genre && <span className="chip">{game.genre}</span>}
+              {total > 0 && <span className="chip">Succès {done} sur {total} · {percent} %</span>}
             </div>
-          )}
-        </dl>
-        <div className="row push">
-          <CollectionMenu game={game} />
-          <button type="button" className="btn btn-icon" aria-pressed={favorite} aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onClick={() => toggleFavorite(game.id)}>
-            <Icon name="star" filled={favorite} />
-          </button>
-          <button type="button" className="btn btn-icon" aria-label={`Paramètres de ${game.title} : lancement, fichiers, désinstallation`} title="Paramètres du jeu" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-            <Icon name="gear" />
-          </button>
-        </div>
-      </div>
+          </div>
+          <div className="row">
+            <CollectionMenu game={game} />
+            <button type="button" className="btn" onClick={openFolder}><Icon name="folder" size={15} />Ouvrir le dossier</button>
+          </div>
+        </header>
       {settingsOpen && <GameSettings game={game} onClose={() => setSettingsOpen(false)} />}
 
-      <div className="tabs" role="tablist" aria-label="Sections de la fiche">
+        <div className="pill-tabs" role="tablist" aria-label="Sections de la fiche">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
@@ -109,7 +91,7 @@ export function GamePage({ id, initialTab }: { id: string; initialTab: string })
         ))}
       </div>
 
-      <div className="page" style={{ paddingTop: 40 }} role="tabpanel">
+        <div className="sheet-body" role="tabpanel">
         {tab === 'apercu' && <Overview game={game} onTab={setTab} />}
         {tab === 'sante' && <Health game={game} />}
         {tab === 'reglages' && <Graphics game={game} />}
@@ -117,6 +99,7 @@ export function GamePage({ id, initialTab }: { id: string; initialTab: string })
         {tab === 'amis' && <Friends game={game} />}
         {tab === 'actus' && <News game={game} />}
         {tab === 'avis' && <Reviews game={game} />}
+        </div>
       </div>
     </>
   );
@@ -289,21 +272,38 @@ function Ach({ a }: { a: Game['achievements']['list'][number] }) {
 }
 
 function Overview({ game, onTab }: { game: Game; onTab(tab: TabId): void }) {
-  const { notify, data } = useApp();
+  const { data } = useApp();
   const online = game.friends.filter((f) => f.online).length;
   const { done, list } = game.achievements;
   const total = data.demo || done > 0 ? game.achievements.total : 0;
   const meta = [game.genre, game.developer, game.year || '', data.demo || game.developer ? (game.multiplayer ? 'Multijoueur' : 'Solo') : ''].filter(Boolean).join(' · ');
-  const openFolder = () => void api.openGameFolder(game.id).then((result) => notify(result.message)).catch(() => notify('Le dossier n\'a pas pu être ouvert.'));
+  const facts: [string, string][] = [
+    ['Développeur', game.developer || 'Non renseigné'],
+    ['Plateforme', game.source === 'Manuel' ? 'Ajouté à la main' : sourceLabel(game.source)],
+    ['Temps de jeu', game.hours ? `${game.hours.toLocaleString('fr-FR')} h` : 'Jamais joué'],
+    ['Dernière partie', game.lastPlayed],
+    ['Sur le disque', game.sizeGb ? `${game.sizeGb.toLocaleString('fr-FR')} Go` : 'Inconnu'],
+    [game.version ? 'Version' : 'Sortie', game.version || (game.year ? String(game.year) : 'Non renseignée')]
+  ];
   return (
-    <div className="game-layout">
-      <div className="flow">
-        <section>
+    <div className="flow">
+      <div className="about-grid">
+        <section className="about-card" aria-label="À propos">
+          <span className="eyebrow">À propos</span>
           {game.summary
             ? <p className="lead">{game.summary}</p>
             : <p className="lead muted">{game.manual ? 'Jeu ajouté à la main. Warmup le lance, suit vos parties et vérifie le PC avant chaque lancement.' : 'Warmup a trouvé ce jeu sur votre PC. Il le lance, suit vos parties et vérifie le PC avant chaque lancement.'}</p>}
           {game.summary && <p className="meta-line">{meta}</p>}
         </section>
+        <section className="about-card facts-card" aria-label="Informations">
+          <dl>
+            {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+          <p className="small muted facts-path" title={game.location}>{game.location}</p>
+        </section>
+      </div>
+
+      <WallpaperPicker game={game} />
 
         <Gallery game={game} />
 
@@ -353,23 +353,6 @@ function Overview({ game, onTab }: { game: Game; onTab(tab: TabId): void }) {
             </a>
           ))}
         </section>
-      </div>
-
-      <aside className="aside">
-        <section>
-          <h2 className="h2">Informations</h2>
-          <dl className="dl">
-            <dt>Plateforme</dt><dd>{game.source === 'Manuel' ? 'Aucune, jeu ajouté à la main' : `${sourceLabel(game.source)}, ouvert en arrière-plan par Warmup`}</dd>
-            {game.version && (<><dt>Version</dt><dd>{game.version}</dd></>)}
-            <dt>Place sur le disque</dt><dd>{game.sizeGb ? `${game.sizeGb} Go` : 'Inconnue'}</dd>
-            <dt>Emplacement</dt><dd style={{ overflowWrap: 'anywhere' }}>{game.location}</dd>
-            {data.demo && (<><dt>Sauvegardes</dt><dd>{game.source === 'Manuel' ? 'Copie locale seulement' : `Synchronisées avec ${sourceLabel(game.source)}`}</dd></>)}
-            {game.region && (<><dt>Serveurs</dt><dd>{game.region}</dd></>)}
-          </dl>
-          <div className="row" style={{ marginTop: 18 }}>
-            <button type="button" className="btn" onClick={openFolder}>Ouvrir le dossier</button>
-          </div>
-        </section>
         {data.demo && game.multiplayer && (
           <section>
             <h2 className="h2">Amis</h2>
@@ -399,7 +382,6 @@ function Overview({ game, onTab }: { game: Game; onTab(tab: TabId): void }) {
           <p className="muted">Coach, l'assistant de Warmup, connaît l'état de ce jeu et de votre PC.</p>
           <a className="btn" style={{ marginTop: 14 }} href="#/assistant">Demander à Coach</a>
         </section>}
-      </aside>
     </div>
   );
 }
@@ -558,5 +540,46 @@ function Reviews({ game }: { game: Game }) {
         </section>
       </aside>
     </div>
+  );
+}
+
+/** « Personnaliser le fond d'écran » : bannière officielle, captures officielles, ou image choisie sur le PC. */
+function WallpaperPicker({ game }: { game: Game }) {
+  const { wallpapers, chooseWallpaper, pickWallpaper } = useApp();
+  const current = wallpapers[game.id] ?? 'defaut';
+  const options = [
+    { id: 'defaut', label: 'Bannière officielle', src: game.featuredArt || game.art },
+    ...game.screenshots.slice(0, 4).map((src, i) => ({ id: `capture-${i}`, label: `Capture ${i + 1}`, src }))
+  ].filter((o) => o.src);
+  const local = current.startsWith('local:');
+  return (
+    <section aria-label="Fond d'écran">
+      <div className="block-head">
+        <h2 className="h2">Personnaliser le fond d'écran</h2>
+        <div className="row">
+          <button type="button" className="btn" onClick={() => void pickWallpaper(game.id)}><Icon name="up" size={14} />Image du PC</button>
+          {current !== 'defaut' && <button type="button" className="btn" onClick={() => chooseWallpaper(game.id, 'defaut')}><Icon name="refresh" size={14} />Par défaut</button>}
+        </div>
+      </div>
+      <div className="wall-grid" role="radiogroup" aria-label={`Fond d'écran de ${game.title}`}>
+        {local && (
+          <button type="button" role="radio" aria-checked className="wall-option on" aria-label="Image du PC (choisie)">
+            <img src={wallpaperSrc(game, current)} alt="" />
+            <span className="wall-check"><Icon name="check" size={12} stroke={3} /></span>
+            <span className="wall-label">Image du PC</span>
+          </button>
+        )}
+        {options.map((o) => {
+          const on = !local && (current === o.id || (o.id === 'defaut' && current === 'banniere'));
+          return (
+            <button key={o.id} type="button" role="radio" aria-checked={on} className={`wall-option${on ? ' on' : ''}`} onClick={() => chooseWallpaper(game.id, o.id)}>
+              <img src={o.src} alt="" loading="lazy" />
+              {on && <span className="wall-check"><Icon name="check" size={12} stroke={3} /></span>}
+              <span className="wall-label">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

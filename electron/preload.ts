@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { Account, Collection, FixId, GameOptions, OpenTarget, LaunchEvent, WarmupApi, ProfileCard, Settings } from '../shared/types';
+import type { Account, Collection, FixId, GameOptions, OpenTarget, WindowAction, LaunchEvent, WarmupApi, ProfileCard, Settings } from '../shared/types';
 
 // Le pont entre l'interface et la partie système.
 // Seules les actions listées ici existent du côté de l'interface.
@@ -35,6 +35,10 @@ const api: WarmupApi = {
   applyFix: (id: FixId) => ipcRenderer.invoke('fix:apply', id),
   openOfficial: (target: OpenTarget) => ipcRenderer.invoke('official:open', target),
   detectGames: () => ipcRenderer.invoke('games:detect'),
+  windowControl: (action: WindowAction) => ipcRenderer.invoke('window:control', action),
+  getWallpapers: () => ipcRenderer.invoke('wallpapers:get'),
+  setWallpaper: (gameId: string, choice: string) => ipcRenderer.invoke('wallpapers:set', gameId, choice),
+  pickWallpaper: (gameId: string) => ipcRenderer.invoke('wallpaper:pick', gameId),
   startLaunch(gameId, onEvent) {
     const listener = (_event: IpcRendererEvent, launchEvent: LaunchEvent) => onEvent(launchEvent);
     ipcRenderer.on('launch:event', listener);

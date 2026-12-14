@@ -38,6 +38,10 @@ export interface AppState {
   /** Désinstalle un jeu par sa plateforme. Renvoie le message à afficher. */
   uninstall(game: Game): Promise<string>;
   notify(text: string, link?: { label: string; href: string }): void;
+  /** Fond d'écran choisi pour chaque jeu, et ce qui le change. */
+  wallpapers: Record<string, string>;
+  chooseWallpaper(gameId: string, choice: string): void;
+  pickWallpaper(gameId: string): Promise<void>;
 }
 
 export const AppContext = createContext<AppState | null>(null);

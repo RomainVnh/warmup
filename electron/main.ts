@@ -14,6 +14,10 @@ import { isAdmin } from './admin';
 import { forcedTest } from './mode';
 import { hasSession, loadSession, onlineAdmin, pushData, requestCode, serviceAvailable, signOut, startSteamLink, unlinkSteam, verifyCode } from './online';
 import { readJson, writeJson } from './store';
+import { declareWallpaperScheme, loadWallpapers, pickWallpaper, setWallpaper, wallpapers } from './wallpapers';
+
+// Adresse des fonds d'écran choisis sur le PC : à déclarer avant que l'application soit prête.
+declareWallpaperScheme();
 import { hasFpsTool, loadSessions, setFpsTool, stopTracking, trackGame } from './sessions';
 import { simulateLaunch } from '../shared/launch-sim';
 import { gameEnv } from '../shared/env';
@@ -350,6 +354,23 @@ function registerActions(): void {
     rebuildReal();
     return pcCache.report;
   });
+  // Fenêtre sans cadre : trois actions fixes.
+  ipcMain.handle('window:control', (event, action: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) return;
+    if (action === 'minimize') win.minimize();
+    else if (action === 'maximize') (win.isMaximized() ? win.unmaximize() : win.maximize());
+    else if (action === 'close') win.close();
+  });
+  // Fonds d'écran : identifiant d'un jeu connu et choix vérifié ; l'image locale passe par le sélecteur du système.
+  ipcMain.handle('wallpapers:get', () => wallpapers());
+  ipcMain.handle('wallpapers:set', (_event, gameId: unknown, choice: unknown) => (knownGame(gameId) && typeof choice === 'string' ? setWallpaper(gameId as string, choice) : wallpapers()));
+  ipcMain.handle('wallpaper:pick', async (event, gameId: unknown): Promise<GameActionResult> => {
+    const game = knownGame(gameId);
+    if (!game) return { ok: false, simulated: false, message: 'Jeu inconnu.' };
+    return pickWallpaper(game.id, BrowserWindow.fromWebContents(event.sender));
+  });
+
   // Corrections prédéfinies : seul leur identifiant arrive de l'interface.
   ipcMain.handle('fix:apply', async (_event, id: unknown): Promise<FixResult> => {
     if (typeof id !== 'string' || !FIXES.includes(id as FixId)) return { ok: false, message: 'Correction inconnue.' };
@@ -514,6 +535,9 @@ function createWindow(): void {
     minWidth: Math.min(1024, area.width),
     minHeight: Math.min(640, area.height),
     center: true,
+    // Sans cadre : le visuel du jeu occupe toute la fenêtre, les boutons de fenêtre sont dessinés par l'interface.
+    // Sur Mac, les trois boutons du système restent en haut à gauche, posés sur le visuel.
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 18, y: 20 } } : { frame: false }),
     backgroundColor: '#09090B',
     title: 'Warmup',
     icon: iconFile,
@@ -550,6 +574,7 @@ app.whenReady().then(() => {
   // Annulation d'une correction d'alimentation depuis le journal : le mode d'origine est rétabli tout de suite.
   registerUndo('alimentation', (entry) => restorePower(entry.data ?? ''));
   registerCorrections();
+  loadWallpapers();
   // Images par seconde : PresentMon est livré avec l'installateur Windows, à un emplacement fixe.
   setFpsTool(app.isPackaged ? path.join(process.resourcesPath, 'presentmon', 'PresentMon.exe') : path.join(__dirname, '../../build/presentmon/PresentMon.exe'));
   account = readAccount();

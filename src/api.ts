@@ -1,7 +1,7 @@
 import { snapshot } from '../shared/mock-data';
 import { simulateLaunch } from '../shared/launch-sim';
 import { buildRealSnapshot, type RealGameInput } from '../shared/real-data';
-import { cleanFavorites, cleanAllGameOptions, cleanGameOptions, defaultGameOptions, cleanAccount, cleanCollections, cleanProfileCard, defaultAccount, defaultProfileCard, defaultSettings, settingKeys, type Account, type Collection, type DetectionReport, type GameActionResult, type GameOptions, type JournalEntry, type WarmupApi, type ProfileCard, type Settings } from '../shared/types';
+import { cleanWallpaper, cleanFavorites, cleanAllGameOptions, cleanGameOptions, defaultGameOptions, cleanAccount, cleanCollections, cleanProfileCard, defaultAccount, defaultProfileCard, defaultSettings, settingKeys, type Account, type Collection, type DetectionReport, type GameActionResult, type GameOptions, type JournalEntry, type WarmupApi, type ProfileCard, type Settings } from '../shared/types';
 
 declare global {
   interface Window {
@@ -123,6 +123,17 @@ const DETECTED_EXAMPLE: RealGameInput[] = [
   [null, 'Hollow Knight', '367520']
 ].map(([id, title, steamId]) => ({ id: id ?? 'hollow-knight', title: title!, source: 'Steam', folder: `C:\\Program Files (x86)\\Steam\\steamapps\\common\\${title}`, sizeGb: 40, complete: true, catalogueId: id, steamId: steamId!, manual: false, platformMinutes: null, platformLastPlayed: null }));
 
+// Fonds d'écran choisis dans le navigateur : gardés dans ce navigateur seulement.
+const WALLPAPER_KEY = 'warmup.fonds';
+function readWallpapers(): Record<string, string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WALLPAPER_KEY) ?? '{}') as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(raw).filter(([id, v]) => cleanWallpaper(id, v)).map(([id, v]) => [id, v as string]));
+  } catch {
+    return {};
+  }
+}
+
 // Version « navigateur » : sert à travailler l'interface sans Electron (npm run dev).
 const webApi: WarmupApi = {
   getSnapshot: async () => (demo === 'vierge' || demo === 'vierge-jeux' ? buildRealSnapshot({ games: demo === 'vierge-jeux' ? DETECTED_EXAMPLE : [], parts: snapshot.pc.parts, sessions: [], journal: [], now: Date.now() }) : demo === 'vide' ? { ...snapshot, games: [], notices: snapshot.notices.filter((n) => !n.gameId), reports: [], mods: [] } : snapshot),
@@ -212,6 +223,17 @@ const webApi: WarmupApi = {
   },
   openGameFolder: () => simulated('Exemple : dans l\'application installée, le dossier du jeu s\'ouvre dans l\'explorateur.'),
   verifyGameFiles: () => simulated('Exemple : dans l\'application installée, Steam vérifie les fichiers et répare ceux qui manquent.'),
+  windowControl: async () => undefined,
+  getWallpapers: async () => readWallpapers(),
+  setWallpaper: async (gameId, choice) => {
+    const next = { ...readWallpapers() };
+    const clean = cleanWallpaper(gameId, choice);
+    if (clean === 'defaut') delete next[gameId];
+    else if (clean) next[gameId] = clean;
+    try { localStorage.setItem(WALLPAPER_KEY, JSON.stringify(next)); } catch { /* préférence de cette session seulement */ }
+    return next;
+  },
+  pickWallpaper: async () => ({ ok: false, simulated: true, message: 'Le choix d\'une image du PC se fait dans l\'application installée.' }),
   uninstallGame: (gameId) => simulated(`${snapshot.games.find((g) => g.id === gameId)?.title ?? 'Le jeu'} est désinstallé (exemple : rien n'a été supprimé sur ce PC).`),
   applyFix: async () => ({ ok: true, message: 'Exemple : la correction s\'applique dans l\'application installée sous Windows. Rien n\'a été modifié.' }),
   openOfficial: async () => ({ ok: true, message: 'Exemple : la page officielle s\'ouvre dans l\'application installée.' }),

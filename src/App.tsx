@@ -3,7 +3,8 @@ import { cleanAllGameOptions, cleanGameOptions, defaultGameOptions, cleanAccount
 import { api, demo } from './api';
 import { AppContext, type AppState } from './context';
 import { LaunchOverlay, type LaunchState } from './LaunchOverlay';
-import { GameArt, Icon, Logo, UserAvatar, type IconName } from './ui';
+import { Icon } from './ui';
+import { CornerLogo, FriendsRail, LeftRail, TopPills } from './Shell';
 import { Home } from './screens/Home';
 import { Journal } from './screens/Journal';
 import { Library } from './screens/Library';
@@ -17,8 +18,6 @@ import { ProfilePage } from './screens/Profile';
 import { Friends } from './screens/Friends';
 import { Reports } from './screens/Reports';
 import { GuidePage } from './screens/Guide';
-import { GlobalSearch } from './Search';
-import { NotificationBell } from './Notifications';
 import { Onboarding } from './Onboarding';
 
 interface Route {
@@ -32,12 +31,6 @@ function readRoute(): Route {
   const [name = '', param = ''] = path.split('/');
   return { name: name || 'home', param: decodeURIComponent(param), query: new URLSearchParams(query) };
 }
-
-// Mods, Assistant, Diagnostic et Réglages sont dans la barre du haut : ils n'apparaissent pas ici.
-const NAV: { route: string; label: string; icon: IconName }[] = [
-  { route: 'home', label: 'Accueil', icon: 'home' },
-  { route: 'library', label: 'Bibliothèque', icon: 'grid' }
-];
 
 interface Toast {
   text: string;
@@ -58,6 +51,7 @@ export function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [gameOptions, setGameOptions] = useState<Record<string, GameOptions>>({});
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [wallpapers, setWallpapers] = useState<Record<string, string>>({});
   const loadedOnce = useRef(false);
   const [online, setOnline] = useState(() => demo !== 'hors-ligne' && navigator.onLine);
   const cancelLaunch = useRef<(() => void) | null>(null);
@@ -90,6 +84,7 @@ export function App() {
     void api.getFavorites().then((ids) => setFavorites(new Set(ids)));
     void api.getAccount().then(setAccount);
     void api.getGameOptions().then(setGameOptions).catch(() => undefined);
+    void api.getWallpapers().then(setWallpapers).catch(() => undefined);
     return () => cancelLaunch.current?.();
   }, [reload]);
 
@@ -130,6 +125,18 @@ export function App() {
   }, [toast]);
 
   const notify = useCallback<AppState['notify']>((text, link) => setToast({ text, link }), []);
+
+  // Fond d'écran d'un jeu : un visuel officiel, ou une image du PC choisie par le sélecteur du système.
+  const chooseWallpaper = useCallback((gameId: string, choice: string) => {
+    setWallpapers((current) => ({ ...current, [gameId]: choice }));
+    void api.setWallpaper(gameId, choice).then(setWallpapers);
+    setToast({ text: 'Fond d\'écran mis à jour.' });
+  }, []);
+  const pickWallpaper = useCallback(async (gameId: string) => {
+    const result = await api.pickWallpaper(gameId);
+    if (result.ok) setWallpapers(await api.getWallpapers());
+    if (result.ok || result.simulated) setToast({ text: result.message });
+  }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((current) => ({ ...current, ...patch }));
@@ -256,8 +263,8 @@ export function App() {
 
   const displayName = profileCard.name || data?.profile.name || 'Joueur';
   const state = useMemo<AppState | null>(
-    () => (data && account ? { data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify } : null),
-    [data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify]
+    () => (data && account ? { data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper } : null),
+    [data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper]
   );
 
   if (!state) return <div className="overlay" role="status">Chargement de la bibliothèque</div>;
@@ -271,10 +278,7 @@ export function App() {
     );
   }
 
-  const active = route.name === 'game' ? 'library' : route.name;
-  const pcIssues = state.data.pc.parts.filter((p) => p.status === 'warn').length;
-  const recent = state.data.games.filter((g) => installed.has(g.id)).sort((x, y) => x.recentRank - y.recentRank).slice(0, 6);
-  const friends = [...state.data.friends].sort((x, y) => Number(y.online) - Number(x.online));
+  const active = route.name === 'game' ? 'library' : route.name === 'report' ? 'reports' : route.name;
 
   // Version vierge : les téléchargements, les mods et les amis n'existent pas encore pour de vrai ; leurs pages ne s'affichent pas.
   const isDemo = state.data.demo;
@@ -297,77 +301,23 @@ export function App() {
     default: screen = <Home />;
   }
 
+  // Accueil et fiche d'un jeu : le visuel occupe toute la fenêtre. Les autres pages s'affichent sur fond noir.
+  const immersive = route.name === 'home' || route.name === 'game';
   return (
     <AppContext.Provider value={state}>
-      <div className="app">
-        <aside className="side">
-          <a href="#/home" className="brand" aria-label="Warmup, accueil">
-            <Logo />
-            <span className="brand-name">Warmup</span>
-          </a>
-          <div className="side-label">Menu</div>
-          <nav className="side-nav" aria-label="Navigation principale">
-            {NAV.map((n) => (
-              <a key={n.route} href={`#/${n.route}`} title={n.label} className={`side-link${active === n.route ? ' active' : ''}`} aria-current={active === n.route ? 'page' : undefined}>
-                <Icon name={n.icon} size={16} />
-                <span>{n.label}</span>
-              </a>
-            ))}
-          </nav>
-          <div className="side-label">Jeux récents</div>
-          <nav className="side-games" aria-label="Jeux récents">
-            {recent.map((g) => {
-              const current = route.name === 'game' && route.param === g.id;
-              return (
-                <a key={g.id} href={`#/game/${g.id}`} title={g.title} className={`side-game${current ? ' active' : ''}`} aria-current={current ? 'page' : undefined}>
-                  <span className="thumb"><GameArt game={g} kind="cover" lazy /></span>
-                  <span className="name">{g.title}</span>
-                  {g.status === 'warn' && (
-                    <span className="flag" title={g.statusLabel}>
-                      <Icon name="warn" size={13} stroke={2.2} />
-                      <span className="sr-only">{g.statusLabel}</span>
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-          </nav>
-          <a href="#/profile" title={`Profil de ${displayName}`} className={`side-profile${active === 'profile' ? ' active' : ''}`} aria-current={active === 'profile' ? 'page' : undefined}>
-            <UserAvatar name={displayName} image={profileCard.avatar} className="on" />
-            <span>{displayName}</span>
-          </a>
-        </aside>
-        <div className="content">
-          <header className="top">
-            <GlobalSearch />
-            {hasFriends && <a className={`top-friends${active === 'friends' ? ' active' : ''}`} href="#/friends" title="Voir les amis" aria-label={`Amis : ${friends.filter((f) => f.online).length} en ligne. Ouvrir la page Amis`}>
-              <span className="small muted top-friends-count">{friends.filter((f) => f.online).length} amis en ligne</span>
-              <span className="stack-avatars" aria-hidden="true">
-                {friends.slice(0, 6).map((f) => (
-                  <span key={f.name} className={`avatar${f.online ? ' on' : ' off'}`}>{f.name[0]}</span>
-                ))}
-              </span>
-            </a>}
-            {hasFriends && <span className="top-sep" aria-hidden="true" />}
-            <NotificationBell />
-            {isDemo && <a href="#/mods" title="Mods" className={`top-icon${active === 'mods' ? ' active' : ''}`} aria-label="Mods" aria-current={active === 'mods' ? 'page' : undefined}><Icon name="layers" size={16} /></a>}
-            <a href="#/assistant" title="Coach, l'assistant" className={`top-icon${active === 'assistant' ? ' active' : ''}`} aria-label="Coach, l'assistant" aria-current={active === 'assistant' ? 'page' : undefined}><Icon name="chat" size={16} /></a>
-            <a href="#/diagnostic" title="Diagnostic du PC" className={`top-icon${active === 'diagnostic' ? ' active' : ''}`} aria-label={pcIssues > 0 ? `Diagnostic du PC, ${pcIssues} point${pcIssues > 1 ? 's' : ''} à améliorer` : 'Diagnostic du PC'} aria-current={active === 'diagnostic' ? 'page' : undefined}>
-              <Icon name="pulse" size={16} />
-              {pcIssues > 0 && <span className="top-flag"><Icon name="warn" size={12} stroke={2.4} /></span>}
-            </a>
-            <a href="#/settings" title="Réglages" className={`top-icon${active === 'settings' ? ' active' : ''}`} aria-label="Réglages" aria-current={active === 'settings' ? 'page' : undefined}><Icon name="gear" size={16} /></a>
-          </header>
-          {!online && (
-            <div className="offline-bar" role="status">
-              <Icon name="offline" size={16} stroke={2} />
-              <span><strong>Pas de connexion internet.</strong> Vos jeux installés se lancent quand même. Les amis et les actualités reprendront au retour de la connexion.</span>
-            </div>
-          )}
-          <div className="body">
-            <main className="main" ref={mainRef}>{screen}</main>
+      <div className={`shell${immersive ? ' immersive' : ''}`}>
+        <div className="drag-strip" aria-hidden="true" />
+        <CornerLogo />
+        <TopPills current={route.name === 'game' ? route.param : ''} />
+        <LeftRail active={active} />
+        <FriendsRail active={active} />
+        {!online && (
+          <div className="offline-bar" role="status">
+            <Icon name="offline" size={16} stroke={2} />
+            <span><strong>Pas de connexion internet.</strong> Vos jeux installés se lancent quand même. Les amis et les actualités reprendront au retour de la connexion.</span>
           </div>
-        </div>
+        )}
+        <main className="main" ref={mainRef}>{screen}</main>
       </div>
       {launch && (
         <LaunchOverlay

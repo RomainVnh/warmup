@@ -422,6 +422,14 @@ export interface GameFiles {
 /** Résultat d'une action sur un jeu : simulated vaut vrai quand rien n'a réellement été fait sur le PC. */
 export interface GameActionResult { ok: boolean; simulated: boolean; message: string }
 
+/** Fond d'écran d'un jeu : « banniere », « capture-<n> » (capture officielle n), ou « local:<instant> » (image choisie sur le PC). */
+export function cleanWallpaper(gameId: unknown, value: unknown): string | null {
+  if (typeof gameId !== 'string' || !/^[a-z0-9-]{1,60}$/.test(gameId) || typeof value !== 'string') return null;
+  return /^(defaut|banniere|capture-[0-9]|local:\d{1,15})$/.test(value) ? value : null;
+}
+
+export type WindowAction = 'minimize' | 'maximize' | 'close';
+
 // Jeux trouvés sur le PC en lisant les fichiers de Steam, GOG, Battle.net et Rockstar.
 export type DetectSource = 'Steam' | 'GOG' | 'Battle.net' | 'Rockstar';
 export interface DetectedGame {
@@ -499,4 +507,11 @@ export interface WarmupApi {
   /** Cherche les jeux installés sur le PC. Lecture seule. */
   detectGames(): Promise<DetectionReport>;
   startLaunch(gameId: string, onEvent: (event: LaunchEvent) => void): () => void;
+  /** Fenêtre sans cadre : réduire, agrandir ou fermer, depuis les boutons de l'interface. */
+  windowControl(action: WindowAction): Promise<void>;
+  /** Fond d'écran choisi pour chaque jeu (voir cleanWallpaper). */
+  getWallpapers(): Promise<Record<string, string>>;
+  setWallpaper(gameId: string, choice: string): Promise<Record<string, string>>;
+  /** Ouvre le sélecteur d'images du système pour le fond d'un jeu ; l'interface ne transmet aucun chemin. */
+  pickWallpaper(gameId: string): Promise<GameActionResult>;
 }

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context';
-import { EmptyState, GameArt, GameCard, GameLogo, Icon, Pill, PlayButton, Segmented, sourceLabel } from '../ui';
+import { EmptyState, GameCard, Icon, Segmented } from '../ui';
+import { GameStage } from '../GameStage';
 import { MeasuresExplainer, StartPage, StartSteps } from './Start';
 
 type Shelf = 'recent' | 'favorites' | 'check';
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 export function Home() {
-  const { data, play, favorites, installed: onDisk, addGame } = useApp();
+  const { data, favorites, installed: onDisk, addGame } = useApp();
   const [shelf, setShelf] = useState<Shelf>('recent');
 
   const installed = useMemo(() => data.games.filter((g) => onDisk.has(g.id)).sort((a, b) => a.recentRank - b.recentRank), [data.games, onDisk]);
@@ -30,7 +31,6 @@ export function Home() {
   const visible = shown.slice(0, columns * 2);
   const hidden = shown.length - visible.length;
   const maxHours = Math.max(0.1, ...data.week.hours);
-  const screen = data.pc.parts.find((part) => part.name === 'Écran');
   const lastReport = data.reports[0];
   const reportGame = data.games.find((g) => g.id === lastReport?.gameId);
 
@@ -65,41 +65,19 @@ export function Home() {
 
   return (
     <>
-      <section className="hero home-hero" aria-label="Jeu à reprendre">
-        <GameArt game={featured} kind="featured" className="hero-img" />
-        <div className="hero-shade" />
-        <div className="hero-body">
-          <div className="hero-text">
-            <span className="kicker">{featured.lastPlayed === 'Jamais lancé' ? 'Prêt à jouer' : `Reprendre votre partie · joué ${featured.lastPlayed.toLowerCase()}`}</span>
-            <GameLogo game={featured} as="h1" />
-            <Pill status={featured.status}>
-              {featured.status === 'ok' ? `Prêt à lancer · ${featured.checks.length} points vérifiés` : featured.statusLabel}
-            </Pill>
-            <p style={{ color: 'var(--text-2)', fontSize: 14 }}>
-              {!data.demo && !featured.changes.length
-                ? featured.summary
-                : featured.changes[0]
-                  ? `${featured.changes.length > 1 ? `${featured.changes.length} changements depuis votre dernière partie réussie, dont` : 'Un seul changement depuis votre dernière partie réussie :'} ${featured.changes[0].title.toLowerCase()}. ${featured.changes[0].text}`
-                  : 'Rien n\'a changé depuis votre dernière partie réussie.'}
-            </p>
-            <div className="row" style={{ gap: 12 }}>
-              <PlayButton game={featured} onPlay={play} />
-              <a className="btn btn-lg btn-glass" href={`#/game/${featured.id}`}>Fiche du jeu</a>
-            </div>
-          </div>
-          <dl className="facts">
-            <div>
-              <dt>{featured.region ? 'Ping' : 'Sur le disque'}</dt>
-              <dd>{featured.region ? '18 ms' : featured.sizeGb ? `${featured.sizeGb} Go` : 'Inconnue'}</dd>
-            </div>
-            <div><dt>Écran</dt><dd>{data.demo ? '144 Hz actifs' : screen?.big ?? 'Non lu'}</dd></div>
-            <div><dt>Dernière partie</dt><dd>{featured.sessions[0]?.length ?? 'Aucune'}</dd></div>
-            <div><dt>Plateforme</dt><dd>{sourceLabel(featured.source)}</dd></div>
-          </dl>
-        </div>
-      </section>
+      <GameStage
+        game={featured}
+        kicker={featured.lastPlayed === 'Jamais lancé' ? 'Prêt à jouer' : 'Reprendre votre partie'}
+        extra={<a className="glass-btn" href={`#/game/${featured.id}`}>Fiche du jeu</a>}
+      />
+      {featured.changes[0] && (
+        <p className="stage-note">
+          {featured.changes.length > 1 ? `${featured.changes.length} changements depuis votre dernière partie réussie, dont ` : 'Un changement depuis votre dernière partie réussie : '}
+          {featured.changes[0].title.toLowerCase()}.
+        </p>
+      )}
 
-      <div className="page home-page">
+      <div className="page home-page" id="suite">
         {!data.demo && <StartSteps compact />}
         <section className={!data.demo ? 'section' : undefined} aria-label="Vos jeux">
           <div className="section-head">
