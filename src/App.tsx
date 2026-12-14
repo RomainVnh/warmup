@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cleanAllGameOptions, cleanGameOptions, defaultGameOptions, cleanAccount, cleanCollections, cleanProfileCard, defaultProfileCard, defaultSettings, type Account, type Collection, type GameOptions, type JournalEntry, type Game, type Notice, type ProfileCard, type Settings, type Snapshot } from '../shared/types';
+import { readWallpaper, cleanAllGameOptions, cleanGameOptions, defaultGameOptions, cleanAccount, cleanCollections, cleanProfileCard, defaultProfileCard, defaultSettings, type Account, type Collection, type GameOptions, type JournalEntry, type Game, type Notice, type ProfileCard, type Settings, type Snapshot } from '../shared/types';
 import { api, demo } from './api';
 import { AppContext, type AppState } from './context';
 import { LaunchOverlay, type LaunchState } from './LaunchOverlay';
@@ -52,6 +52,8 @@ export function App() {
   const [gameOptions, setGameOptions] = useState<Record<string, GameOptions>>({});
   const [journal, setJournal] = useState<JournalEntry[]>([]);
   const [wallpapers, setWallpapers] = useState<Record<string, string>>({});
+  const wallpapersRef = useRef(wallpapers);
+  wallpapersRef.current = wallpapers;
   const loadedOnce = useRef(false);
   const [online, setOnline] = useState(() => demo !== 'hors-ligne' && navigator.onLine);
   const cancelLaunch = useRef<(() => void) | null>(null);
@@ -128,8 +130,11 @@ export function App() {
 
   // Fond d'écran d'un jeu : un visuel officiel, ou une image du PC choisie par le sélecteur du système.
   const chooseWallpaper = useCallback((gameId: string, choice: string) => {
-    setWallpapers((current) => ({ ...current, [gameId]: choice }));
-    void api.setWallpaper(gameId, choice).then(setWallpapers);
+    // L'image du PC déjà importée reste gardée quand on repasse sur un visuel officiel.
+    const local = readWallpaper(wallpapersRef.current[gameId]).local;
+    const value = choice.startsWith('local:') || !local ? choice : `${choice}|${local}`;
+    setWallpapers((current) => ({ ...current, [gameId]: value }));
+    void api.setWallpaper(gameId, value).then(setWallpapers);
     setToast({ text: 'Fond d\'écran mis à jour.' });
   }, []);
   const pickWallpaper = useCallback(async (gameId: string) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Game } from '../../shared/types';
+import { readWallpaper, type Game } from '../../shared/types';
 import { api } from '../api';
 import { findGame, useApp } from '../context';
 import { GameSettings } from '../GameSettings';
@@ -543,43 +543,47 @@ function Reviews({ game }: { game: Game }) {
   );
 }
 
-/** « Personnaliser le fond d'écran » : bannière officielle, captures officielles, ou image choisie sur le PC. */
+/**
+ * « Fond d'écran », replié par défaut : une ligne avec l'aperçu du fond en cours. Déplié : bannière officielle,
+ * captures officielles et image du PC (gardée même quand on choisit un autre fond), en petites vignettes.
+ */
 function WallpaperPicker({ game }: { game: Game }) {
   const { wallpapers, chooseWallpaper, pickWallpaper } = useApp();
-  const current = wallpapers[game.id] ?? 'defaut';
+  const { current, local } = readWallpaper(wallpapers[game.id]);
   const options = [
+    ...(local ? [{ id: local, label: 'Image du PC', src: wallpaperSrc(game, local) }] : []),
     { id: 'defaut', label: 'Bannière officielle', src: game.featuredArt || game.art },
     ...game.screenshots.slice(0, 4).map((src, i) => ({ id: `capture-${i}`, label: `Capture ${i + 1}`, src }))
   ].filter((o) => o.src);
-  const local = current.startsWith('local:');
+  const selected = options.find((o) => o.id === current || (o.id === 'defaut' && current === 'banniere')) ?? options.find((o) => o.id === 'defaut');
   return (
-    <section aria-label="Fond d'écran">
-      <div className="block-head">
-        <h2 className="h2">Personnaliser le fond d'écran</h2>
-        <div className="row">
-          <button type="button" className="btn" onClick={() => void pickWallpaper(game.id)}><Icon name="up" size={14} />Image du PC</button>
-          {current !== 'defaut' && <button type="button" className="btn" onClick={() => chooseWallpaper(game.id, 'defaut')}><Icon name="refresh" size={14} />Par défaut</button>}
+    <details className="wall-details">
+      <summary>
+        <span className="wall-thumb">{selected?.src && <img src={selected.src} alt="" />}</span>
+        <span className="grow">
+          <span className="strong">Fond d'écran</span>
+          <span className="small muted">{selected?.label ?? 'Bannière officielle'}</span>
+        </span>
+        <span className="wall-open"><span>Modifier</span><Icon name="back" size={14} stroke={2} /></span>
+      </summary>
+      <div className="wall-body">
+        <div className="wall-grid" role="radiogroup" aria-label={`Fond d'écran de ${game.title}`}>
+          {options.map((o) => {
+            const on = o === selected;
+            return (
+              <button key={o.id} type="button" role="radio" aria-checked={on} className={`wall-option${on ? ' on' : ''}`} onClick={() => chooseWallpaper(game.id, o.id)}>
+                <img src={o.src} alt="" loading="lazy" />
+                {on && <span className="wall-check"><Icon name="check" size={11} stroke={3} /></span>}
+                <span className="wall-label">{o.label}</span>
+              </button>
+            );
+          })}
+          <button type="button" className="wall-option wall-add" onClick={() => void pickWallpaper(game.id)}>
+            <Icon name="plus" size={18} />
+            <span className="small">{local ? 'Autre image du PC' : 'Image du PC'}</span>
+          </button>
         </div>
       </div>
-      <div className="wall-grid" role="radiogroup" aria-label={`Fond d'écran de ${game.title}`}>
-        {local && (
-          <button type="button" role="radio" aria-checked className="wall-option on" aria-label="Image du PC (choisie)">
-            <img src={wallpaperSrc(game, current)} alt="" />
-            <span className="wall-check"><Icon name="check" size={12} stroke={3} /></span>
-            <span className="wall-label">Image du PC</span>
-          </button>
-        )}
-        {options.map((o) => {
-          const on = !local && (current === o.id || (o.id === 'defaut' && current === 'banniere'));
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} className={`wall-option${on ? ' on' : ''}`} onClick={() => chooseWallpaper(game.id, o.id)}>
-              <img src={o.src} alt="" loading="lazy" />
-              {on && <span className="wall-check"><Icon name="check" size={12} stroke={3} /></span>}
-              <span className="wall-label">{o.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    </details>
   );
 }

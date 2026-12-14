@@ -422,10 +422,20 @@ export interface GameFiles {
 /** Résultat d'une action sur un jeu : simulated vaut vrai quand rien n'a réellement été fait sur le PC. */
 export interface GameActionResult { ok: boolean; simulated: boolean; message: string }
 
-/** Fond d'écran d'un jeu : « banniere », « capture-<n> » (capture officielle n), ou « local:<instant> » (image choisie sur le PC). */
+/**
+ * Fond d'écran d'un jeu : le choix en cours, « defaut », « capture-<n> » (capture officielle n) ou « local:<instant> »
+ * (image choisie sur le PC). Quand une image du PC existe mais qu'un visuel officiel est choisi, elle est gardée
+ * après une barre : « capture-1|local:<instant> ». Elle reste ainsi proposée et ne disparaît pas.
+ */
 export function cleanWallpaper(gameId: unknown, value: unknown): string | null {
   if (typeof gameId !== 'string' || !/^[a-z0-9-]{1,60}$/.test(gameId) || typeof value !== 'string') return null;
-  return /^(defaut|banniere|capture-[0-9]|local:\d{1,15})$/.test(value) ? value : null;
+  return /^((defaut|banniere|capture-[0-9])(\|local:\d{1,15})?|local:\d{1,15})$/.test(value) ? value : null;
+}
+
+/** Choix en cours et image du PC gardée, lus dans la valeur d'un fond d'écran. */
+export function readWallpaper(value: string | undefined): { current: string; local: string | null } {
+  const [current = 'defaut', saved] = (value ?? 'defaut').split('|');
+  return { current, local: current.startsWith('local:') ? current : saved?.startsWith('local:') ? saved : null };
 }
 
 export type WindowAction = 'minimize' | 'maximize' | 'close';

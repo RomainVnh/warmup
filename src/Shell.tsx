@@ -85,13 +85,16 @@ export function FriendsRail({ active }: { active: string }) {
 /** Pastilles du haut, à droite : recherche et jeux récents, profil, fenêtre. */
 export function TopPills({ current }: { current: string }) {
   const { data, installed, displayName, profileCard, online } = useApp();
-  const recent = data.games.filter((g) => installed.has(g.id)).sort((a, b) => a.recentRank - b.recentRank).slice(0, 8);
+  // Jeux à la une : d'abord les favoris (installés), puis les plus récents pour compléter. Huit au plus.
+  const { favorites } = useApp();
+  const byRecent = data.games.filter((g) => installed.has(g.id)).sort((a, b) => a.recentRank - b.recentRank);
+  const recent = [...byRecent.filter((g) => favorites.has(g.id)), ...byRecent.filter((g) => !favorites.has(g.id))].slice(0, 8);
   return (
     <div className="top-pills">
       <div className="pill pill-games">
         <GlobalSearch />
         {recent.length > 0 && <span className="pill-sep" aria-hidden="true" />}
-        <nav className="pill-recent" aria-label="Jeux récents">
+        <nav className="pill-recent" aria-label="Jeux à la une : favoris, puis jeux récents">
           {recent.map((g) => (
             <a key={g.id} href={`#/game/${g.id}`} className={`recent-dot${current === g.id ? ' active' : ''}${g.status === 'warn' ? ' warn' : ''}`} aria-label={g.title} data-tip={g.title} aria-current={current === g.id ? 'page' : undefined}>
               <GameArt game={g} kind="cover" lazy />

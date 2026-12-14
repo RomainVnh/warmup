@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import type { Game } from '../shared/types';
+import { readWallpaper, type Game } from '../shared/types';
 import { useApp } from './context';
 import { GameLogo, Icon, PlayButton, StatusText, sourceLabel } from './ui';
 
 /** Image de fond d'un jeu : celle choisie par le joueur (capture officielle ou image du PC), sinon sa bannière. */
-export function wallpaperSrc(game: Game, choice: string | undefined): string {
-  if (choice?.startsWith('local:')) return `warmup-fond://jeu/${game.id}?v=${choice.slice(6)}`;
-  const shot = choice?.startsWith('capture-') ? game.screenshots[Number(choice.slice(8))] : undefined;
+export function wallpaperSrc(game: Game, value: string | undefined): string {
+  const choice = readWallpaper(value).current;
+  if (choice.startsWith('local:')) return `warmup-fond://jeu/${game.id}?v=${choice.slice(6)}`;
+  const shot = choice.startsWith('capture-') ? game.screenshots[Number(choice.slice(8))] : undefined;
   return shot || game.featuredArt || game.art;
 }
 
