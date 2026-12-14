@@ -124,7 +124,7 @@ function reportFor(game: Game, index: number): Report {
         { time: 'Lancement', title: 'Contrôle passé, avec une alerte', text: 'La nouvelle version du jeu et les 2 mods non mis à jour étaient déjà signalés.', ok: false },
         { time: '3 min', title: 'Plantage au chargement de la sauvegarde', text: 'Le rapport de plantage désigne le moteur de scripts. Ni la température ni la mémoire n\'étaient en cause.', ok: false }
       ],
-      advice: { title: 'Ce qui règle le problème', text: 'Désactiver les 2 mods incompatibles en attendant leur mise à jour. L\'état précédent reste enregistré et peut être restauré.', action: 'Voir les mods en cause', href: `#/mods/${game.id}` }
+      advice: { title: 'Ce qui règle le problème', text: 'Désactiver les 2 mods incompatibles en attendant leur mise à jour. L\'état précédent reste enregistré et peut être restauré.', action: 'Voir la fiche du jeu', href: `#/game/${game.id}` }
     };
   }
 
@@ -144,7 +144,7 @@ function reportFor(game: Game, index: number): Report {
         { time: '1 h 52', title: 'Saccade de 4 secondes', text: 'Disque utilisé à 100 %, carte graphique à 58 %. Un mod de textures de 11 Go était en cours de lecture.', ok: false },
         { time: 'Fin', title: 'Fin de partie', text: 'Aucun plantage, aucune surchauffe.', ok: true }
       ],
-      advice: { title: 'Pour la prochaine fois', text: 'Le mod « Textures haute définition » pèse 11 Go et sollicite beaucoup le disque. Le désactiver, ou passer à sa version allégée, évite ces chutes.', action: 'Voir les mods', href: `#/mods/${game.id}` }
+      advice: { title: 'Pour la prochaine fois', text: 'Le mod « Textures haute définition » pèse 11 Go et sollicite beaucoup le disque. Le désactiver, ou passer à sa version allégée, évite ces chutes.', action: 'Voir la fiche du jeu', href: `#/game/${game.id}` }
     };
   }
 
@@ -346,7 +346,7 @@ export const friends: FriendStatus[] = [
 
 export const notices: Notice[] = [
   { id: 'n1', kind: 'friend', title: 'Lina joue à Modern Warfare 4', text: 'En partie classée depuis 25 minutes. Vous pouvez la rejoindre.', when: 'Il y a 25 min', href: '#/friends/Lina', unread: true, friend: 'Lina', gameId: 'call-of-duty-mw4' },
-  { id: 'n2', kind: 'fix', title: '2 mods incompatibles sur Cyberpunk 2077', text: 'Ils seront désactivés au prochain lancement, avec votre accord.', when: 'Il y a 1 h', href: '#/mods/cyberpunk-2077', unread: true, gameId: 'cyberpunk-2077' },
+  { id: 'n2', kind: 'fix', title: '2 mods incompatibles sur Cyberpunk 2077', text: 'Ils seront désactivés au prochain lancement, avec votre accord.', when: 'Il y a 1 h', href: '#/game/cyberpunk-2077', unread: true, gameId: 'cyberpunk-2077' },
   { id: 'n4', kind: 'achievement', title: 'Succès obtenu : Membre de l\'expédition', text: 'Clair Obscur : Expedition 33. Atteindre le niveau 33.', when: 'Hier, 23 h 10', href: '#/game/expedition-33?tab=succes', unread: false, gameId: 'expedition-33', achievement: 'Membre de l\'expédition' },
   { id: 'n9', kind: 'achievement', title: 'Succès obtenu : En bonne compagnie', text: 'Red Dead Redemption 2. Terminez une activité avec un camarade dans chaque camp.', when: 'Hier, 22 h 40', href: '#/game/red-dead-redemption-2?tab=succes', unread: false, gameId: 'red-dead-redemption-2', achievement: 'En bonne compagnie' },
   { id: 'n5', kind: 'fix', title: 'Bilan prêt : vos 2 saccades venaient du réseau', text: 'Modern Warfare 4, hier soir. Le PC n\'était pas en cause.', when: 'Hier, 22 h 14', href: '#/report/call-of-duty-mw4-1', unread: false, gameId: 'call-of-duty-mw4' },

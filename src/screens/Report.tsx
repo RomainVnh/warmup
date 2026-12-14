@@ -142,7 +142,7 @@ export function Report({ id }: { id: string }) {
             <p className="small muted">Votre réponse améliore le diagnostic pour tous les joueurs. Rien de personnel n'est partagé.</p>
             <div className="row" style={{ marginTop: 14 }}>
               <button type="button" className="btn" onClick={() => notify('Merci, votre réponse est enregistrée.')}>Oui</button>
-              <button type="button" className="btn" onClick={() => notify('Merci. Coach peut regarder cette partie de plus près.', { label: 'Demander à Coach', href: '#/assistant' })}>Non, c'était autre chose</button>
+              <button type="button" className="btn" onClick={() => notify('Merci, votre réponse est enregistrée.')}>Non, c'était autre chose</button>
             </div>
           </section>
         </aside>

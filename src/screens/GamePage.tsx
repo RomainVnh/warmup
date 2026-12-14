@@ -370,18 +370,6 @@ function Overview({ game, onTab }: { game: Game; onTab(tab: TabId): void }) {
             {game.friends.length > 0 && <button type="button" className="link" onClick={() => onTab('amis')}>Tous les amis</button>}
           </section>
         )}
-        {game.modCount > 0 && (
-          <section>
-            <h2 className="h2">Mods</h2>
-            <p className="muted">{game.modCount} mods actifs. Leur état est enregistré à chaque partie et peut être restauré.</p>
-            <a className="btn" style={{ marginTop: 14 }} href={`#/mods/${game.id}`}>Gérer les mods</a>
-          </section>
-        )}
-        {data.demo && <section>
-          <h2 className="h2">Un souci ?</h2>
-          <p className="muted">Coach, l'assistant de Warmup, connaît l'état de ce jeu et de votre PC.</p>
-          <a className="btn" style={{ marginTop: 14 }} href="#/assistant">Demander à Coach</a>
-        </section>}
     </div>
   );
 }
