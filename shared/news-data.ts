@@ -814,21 +814,21 @@ export const gameNews: Record<string, NewsItem[]> = {
       "title": "Lady Gaga, Matthew Lewis et Travis Fimmel rejoignent The Witcher 4",
       "date": "11 décembre 2026",
       "text": "Révélés aux Game Awards avec la bande-annonce cinématique « World on the Brink ». Le jeu dévoile aussi Cintra, une nouvelle région à explorer, et vise 2028 sur PC, PlayStation 5 et Xbox Series X|S ; la liste de souhaits est ouverte.",
-      "image": ""
+      "image": "art/the-witcher-4/news/1.jpg"
     },
     {
       "tag": "Développement",
       "title": "The Witcher 4 vise une sortie en 2028",
       "date": "24 août 2026",
       "text": "Dans une vidéo, Michał Nowakowski, codirecteur général de CD PROJEKT RED, annonce que le studio vise 2028, sans date précise. Plus de 500 personnes travaillent sur le jeu, que le studio présente comme le plus ambitieux de son histoire.",
-      "image": ""
+      "image": "art/the-witcher-4/news/2.jpg"
     },
     {
       "tag": "Technique",
       "title": "Une démo technique sous Unreal Engine 5",
       "date": "3 juin 2025",
       "text": "Présentée à l'Unreal Fest, la démo suit Ciri dans la région inédite de Kovir et la ville de Valdrest. Elle tourne à 60 images par seconde sur une PlayStation 5 standard, avec du lancer de rayons ; ce n'est pas du jeu final.",
-      "image": ""
+      "image": "art/the-witcher-4/news/3.jpg"
     }
   ]
 };

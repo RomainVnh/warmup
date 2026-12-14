@@ -283,8 +283,9 @@ const games: Game[] = [
     genre: 'Action et aventure', developer: 'Naughty Dog', year: 2023, version: '1.1.5',
     summary: 'Le jeu qui a inspiré la série. Vingt ans après une pandémie qui a ravagé la civilisation, Joel, un survivant endurci, est chargé de faire sortir Ellie, quatorze ans, d\'une zone de quarantaine militaire.',
     reviews: reviews(78, 64000, [['Rania', true, 24, 'Une histoire qui reste bouleversante, même en la connaissant.'], ['Lukas', false, 10, 'Le portage a longtemps été lourd, c\'est bien mieux depuis les correctifs.']]) }),
-  // Pas encore sorti (sortie visée en 2028) : dans la liste de souhaits, sans visuel tant que Steam n'a pas pu être lu.
-  game({ id: 'the-witcher-4', installed: false, title: 'The Witcher IV', source: 'GOG', hours: 0, sizeGb: 0, lastPlayed: 'Jamais lancé', recentRank: 36, logo: null,
+  // Pas encore sorti (sortie visée en 2028). Visuels déposés à la main dans public/art/the-witcher-4/ (voir A-RENOMMER.txt) ;
+  // tant qu'une image manque, un fond sobre avec le titre la remplace, et le titre écrit remplace le logo.
+  game({ id: 'the-witcher-4', installed: false, title: 'The Witcher IV', source: 'GOG', hours: 0, sizeGb: 0, lastPlayed: 'Jamais lancé', recentRank: 36,
     genre: 'Jeu de rôle en monde ouvert', developer: 'CD PROJEKT RED', year: 2028, version: 'Pas encore sorti',
     summary: 'Ciri, devenue sorceleuse, mène sa propre légende dans un nouveau chapitre de la saga, en monde ouvert. Le jeu est développé sous Unreal Engine 5 ; CD PROJEKT RED vise une sortie en 2028 sur PC, PlayStation 5 et Xbox Series X|S.',
     sessions: [], reviews: { percent: 0, count: 0, label: 'Aucun avis avant la sortie', list: [] } })
