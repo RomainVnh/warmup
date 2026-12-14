@@ -429,7 +429,7 @@ export interface GameActionResult { ok: boolean; simulated: boolean; message: st
  */
 export function cleanWallpaper(gameId: unknown, value: unknown): string | null {
   if (typeof gameId !== 'string' || !/^[a-z0-9-]{1,60}$/.test(gameId) || typeof value !== 'string') return null;
-  return /^((defaut|banniere|capture-[0-9])(\|local:\d{1,15})?|local:\d{1,15})$/.test(value) ? value : null;
+  return /^((defaut|banniere|logo|capture-[0-9])(\|local:\d{1,15})?|local:\d{1,15})$/.test(value) ? value : null;
 }
 
 /** Choix en cours et image du PC gardée, lus dans la valeur d'un fond d'écran. */
@@ -524,4 +524,8 @@ export interface WarmupApi {
   setWallpaper(gameId: string, choice: string): Promise<Record<string, string>>;
   /** Ouvre le sélecteur d'images du système pour le fond d'un jeu ; l'interface ne transmet aucun chemin. */
   pickWallpaper(gameId: string): Promise<GameActionResult>;
+  /** Icône de chaque jeu dans la barre du haut : jaquette (par défaut), bannière, logo, capture ou image du PC. Même format que le fond. */
+  getIcons(): Promise<Record<string, string>>;
+  setIcon(gameId: string, choice: string): Promise<Record<string, string>>;
+  pickIcon(gameId: string): Promise<GameActionResult>;
 }

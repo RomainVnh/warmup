@@ -134,6 +134,25 @@ function readWallpapers(): Record<string, string> {
   }
 }
 
+// Icônes choisies dans le navigateur : gardées dans ce navigateur seulement.
+const ICON_KEY = 'warmup.icones';
+function readStored(key: string): Record<string, string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(raw).filter(([id, v]) => cleanWallpaper(id, v)).map(([id, v]) => [id, v as string]));
+  } catch {
+    return {};
+  }
+}
+function writeStored(key: string, gameId: string, choice: string): Record<string, string> {
+  const next = { ...readStored(key) };
+  const clean = cleanWallpaper(gameId, choice);
+  if (clean === 'defaut') delete next[gameId];
+  else if (clean) next[gameId] = clean;
+  try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* préférence de cette session seulement */ }
+  return next;
+}
+
 // Version « navigateur » : sert à travailler l'interface sans Electron (npm run dev).
 const webApi: WarmupApi = {
   getSnapshot: async () => (demo === 'vierge' || demo === 'vierge-jeux' ? buildRealSnapshot({ games: demo === 'vierge-jeux' ? DETECTED_EXAMPLE : [], parts: snapshot.pc.parts, sessions: [], journal: [], now: Date.now() }) : demo === 'vide' ? { ...snapshot, games: [], notices: snapshot.notices.filter((n) => !n.gameId), reports: [], mods: [] } : snapshot),
@@ -233,6 +252,9 @@ const webApi: WarmupApi = {
     try { localStorage.setItem(WALLPAPER_KEY, JSON.stringify(next)); } catch { /* préférence de cette session seulement */ }
     return next;
   },
+  getIcons: async () => readStored(ICON_KEY),
+  setIcon: async (gameId, choice) => writeStored(ICON_KEY, gameId, choice),
+  pickIcon: async () => ({ ok: false, simulated: true, message: 'Le choix d\'une image du PC se fait dans l\'application installée.' }),
   pickWallpaper: async () => ({ ok: false, simulated: true, message: 'Le choix d\'une image du PC se fait dans l\'application installée.' }),
   uninstallGame: (gameId) => simulated(`${snapshot.games.find((g) => g.id === gameId)?.title ?? 'Le jeu'} est désinstallé (exemple : rien n'a été supprimé sur ce PC).`),
   applyFix: async () => ({ ok: true, message: 'Exemple : la correction s\'applique dans l\'application installée sous Windows. Rien n\'a été modifié.' }),

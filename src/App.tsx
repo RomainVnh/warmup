@@ -54,6 +54,9 @@ export function App() {
   const [wallpapers, setWallpapers] = useState<Record<string, string>>({});
   const wallpapersRef = useRef(wallpapers);
   wallpapersRef.current = wallpapers;
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  const iconsRef = useRef(icons);
+  iconsRef.current = icons;
   const loadedOnce = useRef(false);
   const [online, setOnline] = useState(() => demo !== 'hors-ligne' && navigator.onLine);
   const cancelLaunch = useRef<(() => void) | null>(null);
@@ -87,6 +90,7 @@ export function App() {
     void api.getAccount().then(setAccount);
     void api.getGameOptions().then(setGameOptions).catch(() => undefined);
     void api.getWallpapers().then(setWallpapers).catch(() => undefined);
+    void api.getIcons().then(setIcons).catch(() => undefined);
     return () => cancelLaunch.current?.();
   }, [reload]);
 
@@ -136,6 +140,19 @@ export function App() {
     setWallpapers((current) => ({ ...current, [gameId]: value }));
     void api.setWallpaper(gameId, value).then(setWallpapers);
     setToast({ text: 'Fond d\'écran mis à jour.' });
+  }, []);
+  // Icône d'un jeu dans la barre du haut : même principe, l'image du PC reste gardée.
+  const chooseIcon = useCallback((gameId: string, choice: string) => {
+    const local = readWallpaper(iconsRef.current[gameId]).local;
+    const value = choice.startsWith('local:') || !local ? choice : `${choice}|${local}`;
+    setIcons((current) => ({ ...current, [gameId]: value }));
+    void api.setIcon(gameId, value).then(setIcons);
+    setToast({ text: 'Icône du jeu mise à jour.' });
+  }, []);
+  const pickIcon = useCallback(async (gameId: string) => {
+    const result = await api.pickIcon(gameId);
+    if (result.ok) setIcons(await api.getIcons());
+    if (result.ok || result.simulated) setToast({ text: result.message });
   }, []);
   const pickWallpaper = useCallback(async (gameId: string) => {
     const result = await api.pickWallpaper(gameId);
@@ -268,8 +285,8 @@ export function App() {
 
   const displayName = profileCard.name || data?.profile.name || 'Joueur';
   const state = useMemo<AppState | null>(
-    () => (data && account ? { data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper } : null),
-    [data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper]
+    () => (data && account ? { data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper, icons, chooseIcon, pickIcon } : null),
+    [data, account, updateAccount, settings, updateSettings, play, profileCard, updateProfileCard, displayName, installed, online, collections, saveCollections, notices, markNoticesRead, favorites, toggleFavorite, reload, addGame, journal, undoFix, gameOptions, updateGameOptions, uninstall, notify, wallpapers, chooseWallpaper, pickWallpaper, icons, chooseIcon, pickIcon]
   );
 
   if (!state) return <div className="overlay" role="status">Chargement de la bibliothèque</div>;

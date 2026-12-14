@@ -11,6 +11,28 @@ export function wallpaperSrc(game: Game, value: string | undefined): string {
   return shot || game.featuredArt || game.art;
 }
 
+/** Icône d'un jeu dans la barre du haut : celle choisie par le joueur, sinon sa jaquette. */
+export function iconSrc(game: Game, value: string | undefined): string {
+  const choice = readWallpaper(value).current;
+  if (choice.startsWith('local:')) return `warmup-fond://icone/${game.id}?v=${choice.slice(6)}`;
+  if (choice === 'banniere') return game.art || game.cover;
+  if (choice === 'logo') return game.logo || game.cover;
+  const shot = choice.startsWith('capture-') ? game.screenshots[Number(choice.slice(8))] : undefined;
+  return shot || game.cover || game.art;
+}
+
+/** Choix proposés pour l'icône d'un jeu : jaquette, bannière, logo, captures, puis l'image du PC si elle existe. */
+export function iconOptions(game: Game, value: string | undefined): { id: string; label: string; src: string }[] {
+  const { local } = readWallpaper(value);
+  return [
+    ...(local ? [{ id: local, label: 'Image du PC', src: iconSrc(game, local) }] : []),
+    { id: 'defaut', label: 'Jaquette', src: game.cover },
+    { id: 'banniere', label: 'Bannière', src: game.art },
+    ...(game.logo ? [{ id: 'logo', label: 'Logo', src: game.logo }] : []),
+    ...game.screenshots.slice(0, 4).map((src, i) => ({ id: `capture-${i}`, label: `Capture ${i + 1}`, src }))
+  ].filter((o) => o.src);
+}
+
 /**
  * Le jeu en plein écran : son visuel occupe toute la fenêtre, et ce qu'il faut pour jouer se trouve en bas à gauche
  * (logo, temps de jeu, dernière partie, taille, « Jouer », « Favori »). La suite de la page apparaît en faisant défiler.

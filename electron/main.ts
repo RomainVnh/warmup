@@ -370,6 +370,14 @@ function registerActions(): void {
     if (!game) return { ok: false, simulated: false, message: 'Jeu inconnu.' };
     return pickWallpaper(game.id, BrowserWindow.fromWebContents(event.sender));
   });
+  // Icônes des jeux dans la barre du haut : même principe que les fonds.
+  ipcMain.handle('icons:get', () => wallpapers('icone'));
+  ipcMain.handle('icons:set', (_event, gameId: unknown, choice: unknown) => (knownGame(gameId) && typeof choice === 'string' ? setWallpaper(gameId as string, choice, 'icone') : wallpapers('icone')));
+  ipcMain.handle('icon:pick', async (event, gameId: unknown): Promise<GameActionResult> => {
+    const game = knownGame(gameId);
+    if (!game) return { ok: false, simulated: false, message: 'Jeu inconnu.' };
+    return pickWallpaper(game.id, BrowserWindow.fromWebContents(event.sender), 'icone');
+  });
 
   // Corrections prédéfinies : seul leur identifiant arrive de l'interface.
   ipcMain.handle('fix:apply', async (_event, id: unknown): Promise<FixResult> => {

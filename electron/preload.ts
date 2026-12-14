@@ -39,6 +39,9 @@ const api: WarmupApi = {
   getWallpapers: () => ipcRenderer.invoke('wallpapers:get'),
   setWallpaper: (gameId: string, choice: string) => ipcRenderer.invoke('wallpapers:set', gameId, choice),
   pickWallpaper: (gameId: string) => ipcRenderer.invoke('wallpaper:pick', gameId),
+  getIcons: () => ipcRenderer.invoke('icons:get'),
+  setIcon: (gameId: string, choice: string) => ipcRenderer.invoke('icons:set', gameId, choice),
+  pickIcon: (gameId: string) => ipcRenderer.invoke('icon:pick', gameId),
   startLaunch(gameId, onEvent) {
     const listener = (_event: IpcRendererEvent, launchEvent: LaunchEvent) => onEvent(launchEvent);
     ipcRenderer.on('launch:event', listener);

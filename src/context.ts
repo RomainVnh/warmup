@@ -42,6 +42,10 @@ export interface AppState {
   wallpapers: Record<string, string>;
   chooseWallpaper(gameId: string, choice: string): void;
   pickWallpaper(gameId: string): Promise<void>;
+  /** Icône de chaque jeu dans la barre du haut, et ce qui la change. */
+  icons: Record<string, string>;
+  chooseIcon(gameId: string, choice: string): void;
+  pickIcon(gameId: string): Promise<void>;
 }
 
 export const AppContext = createContext<AppState | null>(null);

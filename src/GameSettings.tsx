@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { defaultGameOptions, LAUNCH_ARGS, type Game, type GameFiles, type LaunchWindowChoice } from '../shared/types';
+import { defaultGameOptions, LAUNCH_ARGS, readWallpaper, type Game, type GameFiles, type LaunchWindowChoice } from '../shared/types';
 import { api } from './api';
+import { iconOptions } from './GameStage';
 import { useApp } from './context';
 import { GameArt, Icon, Segmented, Toggle } from './ui';
 
@@ -98,6 +99,8 @@ export function GameSettings({ game, onClose }: { game: Game; onClose(): void })
         </header>
 
         <div className="gs-body">
+          <IconPicker game={game} />
+
           <section className="gs-section" aria-labelledby="gs-launch">
             <h3 id="gs-launch" className="h2">Lancement</h3>
 
@@ -250,5 +253,35 @@ export function GameSettings({ game, onClose }: { game: Game; onClose(): void })
         </div>
       </div>
     </div>
+  );
+}
+
+/** Icône du jeu dans la barre du haut : jaquette, bannière, logo, capture officielle ou image du PC. */
+function IconPicker({ game }: { game: Game }) {
+  const { icons, chooseIcon, pickIcon } = useApp();
+  const value = icons[game.id];
+  const { current } = readWallpaper(value);
+  const options = iconOptions(game, value);
+  const selected = options.find((o) => o.id === current) ?? options.find((o) => o.id === 'defaut');
+  return (
+    <section className="gs-section" aria-labelledby="gs-icon">
+      <h3 id="gs-icon" className="h2">Icône dans la barre du haut</h3>
+      <p className="small muted">L'image ronde de ce jeu parmi les jeux à la une, en haut à droite.</p>
+      <div className="icon-grid" role="radiogroup" aria-label={`Icône de ${game.title}`}>
+        {options.map((o) => {
+          const on = o === selected;
+          return (
+            <button key={o.id} type="button" role="radio" aria-checked={on} className={`icon-option${on ? ' on' : ''}`} onClick={() => chooseIcon(game.id, o.id)} title={o.label}>
+              <span className={`icon-round${o.id === 'logo' ? ' is-logo' : ''}`}><img src={o.src} alt="" loading="lazy" /></span>
+              <span className="small">{o.label}</span>
+            </button>
+          );
+        })}
+        <button type="button" className="icon-option" onClick={() => void pickIcon(game.id)} title="Choisir une image sur le PC">
+          <span className="icon-round add"><Icon name="plus" size={18} /></span>
+          <span className="small">Image du PC</span>
+        </button>
+      </div>
+    </section>
   );
 }

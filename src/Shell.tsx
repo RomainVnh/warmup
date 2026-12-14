@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import type { Game } from '../shared/types';
+import { readWallpaper } from '../shared/types';
 import { api } from './api';
+import { iconSrc } from './GameStage';
 import { useApp } from './context';
 import { NotificationBell } from './Notifications';
 import { GlobalSearch } from './Search';
-import { GameArt, Icon, Logo, UserAvatar, initial, letterStyle, type IconName } from './ui';
+import { Icon, Logo, UserAvatar, initial, letterStyle, type IconName } from './ui';
 
 // Coque de l'application : tout flotte sur le contenu, sans barre de titre ni menu en colonne.
 // - en haut à gauche, le logo (retour à l'accueil) ;
@@ -82,6 +85,15 @@ export function FriendsRail({ active }: { active: string }) {
   );
 }
 
+/** Icône ronde d'un jeu à la une : celle choisie dans ses paramètres, sinon sa jaquette ; le titre s'il n'y a pas d'image. */
+function RecentIcon({ game }: { game: Game }) {
+  const { icons } = useApp();
+  const src = iconSrc(game, icons[game.id]);
+  const [failed, setFailed] = useState('');
+  if (!src || failed === src) return <span className="art-fallback recent-letter">{game.title[0]}</span>;
+  return <img key={src} src={src} alt="" loading="lazy" className={readWallpaper(icons[game.id]).current === 'logo' ? 'is-logo' : undefined} onError={() => setFailed(src)} />;
+}
+
 /** Pastilles du haut, à droite : recherche et jeux récents, profil, fenêtre. */
 export function TopPills({ current }: { current: string }) {
   const { data, installed, displayName, profileCard, online } = useApp();
@@ -97,7 +109,7 @@ export function TopPills({ current }: { current: string }) {
         <nav className="pill-recent" aria-label="Jeux à la une : favoris, puis jeux récents">
           {recent.map((g) => (
             <a key={g.id} href={`#/game/${g.id}`} className={`recent-dot${current === g.id ? ' active' : ''}${g.status === 'warn' ? ' warn' : ''}`} aria-label={g.title} data-tip={g.title} aria-current={current === g.id ? 'page' : undefined}>
-              <GameArt game={g} kind="cover" lazy />
+              <RecentIcon game={g} />
             </a>
           ))}
         </nav>
