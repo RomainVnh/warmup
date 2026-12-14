@@ -27,7 +27,6 @@ export function ProfilePage() {
   const [tagline, setTagline] = useState(profileCard.tagline);
 
   const byHours = useMemo(() => [...games].sort((a, b) => b.hours - a.hours), [games]);
-  const banner = games.find((g) => g.id === profileCard.bannerGameId) ?? byHours[0];
   const chosen = profileCard.showcase.map((id) => games.find((g) => g.id === id)).filter((g): g is Game => Boolean(g));
   const showcase = chosen.length ? chosen : byHours.filter((g) => favorites.has(g.id)).slice(0, SHOWCASE_MAX);
   const hours = games.reduce((sum, g) => sum + g.hours, 0);
@@ -57,7 +56,7 @@ export function ProfilePage() {
         updateProfileCard({ avatar });
         notify('Icône mise à jour.');
       },
-      (error: Error) => notify(error.message === 'format' ? 'Choisissez une image au format JPEG, PNG ou WebP.' : 'Cette image n\'a pas pu être lue. Essayez-en une autre.')
+      (error: Error) => notify(error.message === 'format' ? 'Choisissez une image JPEG, PNG, WebP, GIF ou AVIF.' : error.message === 'taille' ? 'Cette image dépasse 25 Mo. Choisissez-en une plus légère.' : 'Cette image n\'a pas pu être lue. Essayez-en une autre.')
     );
   };
   const toggleShowcase = (id: string) => {
@@ -69,9 +68,8 @@ export function ProfilePage() {
 
   return (
     <div className="page">
-      <header className="banner profile-banner">
-        {banner && <GameArt game={banner} kind="art" />}
-        <div className="row" style={{ gap: 24, alignItems: 'flex-end' }}>
+      <header className="profile-head">
+        <div className="row" style={{ gap: 24, alignItems: 'center' }}>
           <UserAvatar name={displayName} image={profileCard.avatar} className="xl" />
           <div>
             {profile.since && <span className="eyebrow">{profile.since}</span>}
@@ -80,16 +78,15 @@ export function ProfilePage() {
             <div className="row" style={{ marginTop: 14 }}>
               {platforms[0] && <span className="chip">Joue surtout sur {platforms[0][0]}</span>}
               {genres[0] && <span className="chip">{genres[0][0]}</span>}
-              {banner && <span className="chip">Bannière : {banner.title}</span>}
             </div>
           </div>
         </div>
         <div className="row profile-actions">
-          <button type="button" className={`btn btn-lg ${editing ? 'btn-primary' : 'btn-glass'}`} aria-expanded={editing} onClick={() => setEditing((open) => !open)}>
+          <button type="button" className={`btn btn-lg ${editing ? 'btn-primary' : ''}`} aria-expanded={editing} onClick={() => setEditing((open) => !open)}>
             <Icon name={editing ? 'check' : 'sliders'} size={15} stroke={editing ? 2.6 : 1.8} />
             {editing ? 'Valider' : 'Personnaliser'}
           </button>
-          <button type="button" className="btn btn-lg btn-glass" onClick={signOut} title={`Connecté : ${account.email}`}>Se déconnecter</button>
+          <button type="button" className="btn btn-lg" onClick={signOut} title={`Connecté : ${account.email}`}>Se déconnecter</button>
         </div>
       </header>
 
@@ -114,21 +111,10 @@ export function ProfilePage() {
               <label className="btn file-btn">
                 <Icon name="up" size={14} stroke={2.2} />
                 Importer une image
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={importAvatar} />
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,.jfif" className="sr-only" onChange={importAvatar} />
               </label>
               {profileCard.avatar && <button type="button" className="btn" onClick={() => updateProfileCard({ avatar: '' })}>Retirer l'icône</button>}
-              <span className="small muted">JPEG, PNG ou WebP. L'image est recadrée en carré et réduite ; elle reste sur ce PC.</span>
-            </div>
-          </div>
-
-          <div>
-            <span className="eyebrow" style={{ marginBottom: 12 }}>Bannière · choisissez un jeu</span>
-            <div className="picks">
-              {games.map((g) => (
-                <button key={g.id} type="button" className="pick" aria-pressed={banner?.id === g.id} aria-label={`Bannière : ${g.title}`} title={g.title} onClick={() => updateProfileCard({ bannerGameId: g.id })}>
-                  <GameArt game={g} kind="art" />
-                </button>
-              ))}
+              <span className="small muted">JPEG, PNG, WebP, GIF ou AVIF. L'image est recadrée en carré et réduite ; elle reste sur ce PC.</span>
             </div>
           </div>
 

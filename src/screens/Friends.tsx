@@ -1,21 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FriendStatus, Game } from '../../shared/types';
 import { findGame, useApp } from '../context';
-import { GameArt, Icon, LetterAvatar, Segmented, Stat } from '../ui';
+import { GameArt, Icon, LetterAvatar, Stat } from '../ui';
 
-type Filter = 'all' | 'playing' | 'joinable';
+type Filter = 'all' | 'playing' | 'joinable' | 'offline';
 
 const friendHref = (name: string) => `#/friends/${encodeURIComponent(name)}`;
 
 export function Friends({ selected }: { selected: string }) {
   const { data, play, installed, notify, online: connected } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
-  const online = data.friends.filter((f) => f.online);
-  const offline = data.friends.filter((f) => !f.online);
+  const [query, setQuery] = useState('');
+  const sorted = [...data.friends].sort((a, b) => Number(b.online) - Number(a.online) || Number(Boolean(b.gameId)) - Number(Boolean(a.gameId)) || a.name.localeCompare(b.name, 'fr'));
+  const online = sorted.filter((f) => f.online);
   const playing = online.filter((f) => f.gameId);
   const joinable = online.filter((f) => f.joinable);
-  const shown = filter === 'all' ? online : filter === 'playing' ? playing : joinable;
-  const friend = data.friends.find((f) => f.name === selected) ?? online[0] ?? data.friends[0];
+  const offline = sorted.filter((f) => !f.online);
+  const pool = filter === 'all' ? sorted : filter === 'playing' ? playing : filter === 'joinable' ? joinable : offline;
+  const q = query.trim().toLowerCase();
+  const shown = q ? pool.filter((f) => f.name.toLowerCase().includes(q)) : pool;
+  const friend = selected ? data.friends.find((f) => f.name === selected) : undefined;
+  // Échap ferme le profil ouvert.
+  useEffect(() => {
+    if (!friend) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') window.location.hash = '#/friends';
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [friend]);
 
   const join = (target: FriendStatus) => {
     const game = target.gameId ? findGame(data, target.gameId) : undefined;
@@ -28,60 +41,66 @@ export function Friends({ selected }: { selected: string }) {
     play(game);
   };
 
-  const row = (item: FriendStatus) => {
-    const game = item.gameId ? findGame(data, item.gameId) : undefined;
-    const current = friend?.name === item.name;
-    return (
-      <li key={item.name}>
-        <a className={`fr-row${current ? ' active' : ''}`} href={friendHref(item.name)} aria-current={current ? 'true' : undefined}>
-          <LetterAvatar name={item.name} online={item.online} />
-          <span className="fr-row-text">
-            <span className="strong">{item.name}</span>
-            <span className="small muted">{item.online ? (game ? `Joue à ${game.title}` : 'En ligne') : `${item.state} · ${item.since.toLowerCase()}`}</span>
-          </span>
-          {item.joinable && <span className="fr-dot" title="Partie à rejoindre" aria-label="Partie à rejoindre" />}
-        </a>
-      </li>
-    );
-  };
-
   return (
-    <div className="page">
-      <div className="page-head">
+    <div className="page friends-page">
+      <div className="fr-head">
         <div>
-          <span className="eyebrow">Toutes plateformes confondues</span>
-          <h1 className="title">Amis</h1>
-          <p className="sub">Vos amis de Steam, Epic, Riot et des consoles réunis au même endroit. Choisissez un ami pour voir son profil.</p>
+          <h1 className="lib-title">Amis <span className="muted">{data.friends.length}</span></h1>
+          <p className="sub"><span className="fr-online-dot" aria-hidden="true" />{online.length} en ligne · {playing.length} en jeu · {offline.length} hors ligne</p>
         </div>
-        <button type="button" className="btn" onClick={() => notify('L\'ajout d\'amis arrivera avec les connexions aux plateformes.')}><Icon name="plus" size={14} />Ajouter un ami</button>
+        <div className="row push">
+          <label className="field lib-search">
+            <Icon name="search" size={14} />
+            <input type="search" aria-label="Chercher un ami" placeholder="Chercher un ami…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <button type="button" className="btn" onClick={() => notify('L\'ajout d\'amis arrivera avec les connexions aux plateformes.')}><Icon name="plus" size={14} />Ajouter un ami</button>
+        </div>
       </div>
 
       {!connected && <p className="status status-warn fr-offline" role="status"><Icon name="offline" size={13} stroke={2.2} />Hors connexion : la liste date de votre dernière connexion. Rejoindre et écrire reprendront au retour du réseau.</p>}
 
-      <div className="fr-layout">
-        <nav className="fr-list" aria-label="Liste des amis">
-          <Segmented<Filter>
-            label="Filtrer les amis en ligne"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'all', label: `Tous · ${online.length}` },
-              { value: 'playing', label: `En jeu · ${playing.length}` },
-              { value: 'joinable', label: `À rejoindre · ${joinable.length}` }
-            ]}
-          />
-          <span className="eyebrow fr-list-label">En ligne · {shown.length}</span>
-          {shown.length === 0 ? <p className="muted small">Personne dans cette liste pour l'instant.</p> : <ul>{shown.map(row)}</ul>}
-          {filter === 'all' && (
-            <>
-              <span className="eyebrow fr-list-label">Hors ligne · {offline.length}</span>
-              <ul>{offline.map(row)}</ul>
-            </>
-          )}
-        </nav>
-
-        {friend && <FriendProfile key={friend.name} friend={friend} onJoin={join} />}
+      <div className="pill-tabs" role="tablist" aria-label="Filtrer les amis">
+        {([['all', 'Tous', sorted.length], ['playing', 'En jeu', playing.length], ['joinable', 'À rejoindre', joinable.length], ['offline', 'Hors ligne', offline.length]] as [Filter, string, number][]).map(([value, label, count]) => (
+          <button key={value} type="button" role="tab" aria-selected={filter === value} onClick={() => setFilter(value)}>{label} <span className="tab-count">{count}</span></button>
+        ))}
       </div>
+
+      {shown.length === 0
+        ? <p className="muted">{q ? `Aucun ami ne s'appelle « ${query} » dans cette liste.` : 'Personne dans cette liste pour l\'instant.'}</p>
+        : (
+          <ul className="fr-grid">
+            {shown.map((item) => {
+              const game = item.gameId && item.online ? findGame(data, item.gameId) : undefined;
+              return (
+                <li key={item.name} className={`fr-card${item.online ? ' on' : ''}${friend?.name === item.name ? ' active' : ''}`}>
+                  {game && <span className="fr-card-art" aria-hidden="true"><GameArt game={game} kind="art" lazy /></span>}
+                  <a className="fr-card-main" href={friendHref(item.name)} aria-label={`Profil de ${item.name}`}>
+                    <LetterAvatar name={item.name} online={item.online} className="md" />
+                    <span className="fr-card-text">
+                      <span className="strong">{item.name}</span>
+                      <span className={`small ${item.online ? 'fr-state-on' : 'muted'}`}>{item.online ? (game ? `Joue à ${game.title}` : 'En ligne') : `Vu ${item.since.toLowerCase()}`}</span>
+                      <span className="fr-card-platform">{item.platform}</span>
+                    </span>
+                  </a>
+                  {item.joinable && game && (
+                    <button type="button" className="fr-join" onClick={() => join(item)} disabled={!connected} title={connected ? `Rejoindre ${item.name} sur ${game.title}` : 'Disponible au retour de la connexion'}>
+                      <Icon name="play" size={12} filled />Rejoindre
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+      {friend && (
+        <div className="drawer-back" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) window.location.hash = '#/friends'; }}>
+          <aside className="drawer" aria-label={`Profil de ${friend.name}`}>
+            <a className="drawer-close pill-icon" href="#/friends" aria-label="Fermer le profil"><Icon name="close" size={16} /></a>
+            <FriendProfile key={friend.name} friend={friend} onJoin={join} />
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -92,7 +111,6 @@ function FriendProfile({ friend, onJoin }: { friend: FriendStatus; onJoin(friend
   const games = friend.games
     .map((g) => ({ game: findGame(data, g.gameId), hours: g.hours }))
     .filter((g): g is { game: Game; hours: number } => Boolean(g.game));
-  const banner = (friend.online && current) || games[0]?.game || current;
   const totalHours = games.reduce((sum, g) => sum + g.hours, 0);
   const shared = games.filter((g) => g.game.hours > 0);
   const maxHours = Math.max(1, ...games.flatMap((g) => [g.hours, g.game.hours]));
@@ -105,12 +123,8 @@ function FriendProfile({ friend, onJoin }: { friend: FriendStatus; onJoin(friend
 
   return (
     <article className="fr-profile" aria-label={`Profil de ${friend.name}`}>
-      <div className="fr-banner">
-        {banner && <GameArt game={banner} kind="art" />}
-      </div>
-
       <div className="fr-id">
-        <LetterAvatar name={friend.name} online={friend.online} className="lg" />
+        <LetterAvatar name={friend.name} online={friend.online} className="xl" />
         <div className="fr-id-text">
           <h2 className="fr-name">{friend.name}</h2>
           <p className="fr-tagline">{friend.tagline}</p>

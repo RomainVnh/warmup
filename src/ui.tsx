@@ -179,27 +179,41 @@ export function initial(name: string): string {
   return (letter ?? '?').toUpperCase();
 }
 
-// Motifs discrets posés sur l'avatar, un par personne : bande en biais, anneau, quart de disque, moitié.
-const MOTIFS = [
-  'linear-gradient(135deg, transparent 44%, rgba(255, 255, 255, 0.14) 44%, rgba(255, 255, 255, 0.14) 62%, transparent 62%)',
-  'radial-gradient(circle at 100% 100%, transparent 36%, rgba(255, 255, 255, 0.15) 37%, rgba(255, 255, 255, 0.15) 46%, transparent 47%)',
-  'radial-gradient(circle at 0% 100%, rgba(255, 255, 255, 0.13) 0, rgba(255, 255, 255, 0.13) 44%, transparent 45%)',
-  'linear-gradient(90deg, rgba(255, 255, 255, 0.1) 50%, transparent 50%)'
+// Palettes des avatars à lettre : trois couleurs qui vont ensemble, chacune assez soutenue pour un fond sombre.
+const PALETTES: [string, string, string][] = [
+  ['#ff6b6b', '#feca57', '#5f27cd'],
+  ['#00d2d3', '#54a0ff', '#341f97'],
+  ['#1dd1a1', '#10ac84', '#0a3d62'],
+  ['#ee5253', '#a55eea', '#2d1b69'],
+  ['#ff9f43', '#ffd32a', '#c44569'],
+  ['#48dbfb', '#c8d6e5', '#3d4b5c'],
+  ['#ff793f', '#ff3f34', '#2c2c54'],
+  ['#f368e0', '#ff9ff3', '#3c40c6'],
+  ['#7bed9f', '#2ed573', '#1e3799'],
+  ['#706fd3', '#ff5252', '#227093'],
+  ['#fbc531', '#e1b12c', '#40407a'],
+  ['#a4b0be', '#70a1ff', '#2f3542']
 ];
 
-/** Style d'un avatar à lettre, tiré du nom : toujours le même pour une même personne, en gris légèrement teintés. */
+/** Style d'un avatar à lettre, tiré du nom : toujours le même pour une même personne. */
 export function letterStyle(name: string): CSSProperties {
   let hash = 0;
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const [c1, c2, c3] = PALETTES[hash % PALETTES.length];
+  const pick = (shift: number, from: number, span: number) => `${from + ((hash >>> shift) % span)}%`;
   return {
-    '--h': String(hash % 360),
-    '--l1': `${40 + (hash % 7) * 2}%`,
-    '--l2': `${17 + ((hash >>> 3) % 5)}%`,
-    '--motif': MOTIFS[(hash >>> 5) % MOTIFS.length]
+    '--c1': c1,
+    '--c2': c2,
+    '--c3': c3,
+    '--x1': pick(4, 8, 40),
+    '--y1': pick(9, 6, 40),
+    '--x2': pick(14, 55, 40),
+    '--y2': pick(19, 50, 45),
+    '--a': `${(hash >>> 3) % 360}deg`
   } as CSSProperties;
 }
 
-/** Avatar à lettre : dégradé de gris, reflet, motif propre à chaque nom, initiale en Space Grotesk. */
+/** Avatar à lettre : taches de couleur fondues, propres à chaque nom, et grande initiale blanche. */
 export function LetterAvatar({ name, className = '', online }: { name: string; className?: string; online?: boolean }) {
   return (
     <span className={`avatar letter ${online === undefined ? '' : online ? 'on' : 'off'} ${className}`.replace(/\s+/g, ' ').trim()} style={letterStyle(name)} aria-hidden="true">
@@ -210,27 +224,38 @@ export function LetterAvatar({ name, className = '', online }: { name: string; c
 
 // Réduit une image choisie par le joueur à un carré de 256 px, recadré au centre, pour en faire une icône légère.
 export function fileToAvatar(file: File): Promise<string> {
+  // L'image est lue en données (« data: »), seule forme qu'autorise la politique de sécurité de l'application :
+  // une adresse temporaire « blob: » y est refusée, et l'image ne se chargeait jamais.
+  const known = /^image\/(png|jpeg|webp|gif|bmp|avif)$/.test(file.type) || (!file.type && /\.(png|jpe?g|jfif|webp|gif|bmp|avif)$/i.test(file.name));
   return new Promise((resolve, reject) => {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('format'));
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const size = 256;
-      const side = Math.min(image.naturalWidth, image.naturalHeight);
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const context = canvas.getContext('2d');
-      URL.revokeObjectURL(url);
-      if (!context || !side) return reject(new Error('lecture'));
-      context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    if (!known) return reject(new Error('format'));
+    if (file.size > 25 * 1024 * 1024) return reject(new Error('taille'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('lecture'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('lecture'));
+      image.onload = () => {
+        const size = 256;
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context || !side) return reject(new Error('lecture'));
+        context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        // Une icône de 256 points reste bien sous la limite ; par prudence, la qualité baisse si besoin.
+        let quality = 0.88;
+        let result = canvas.toDataURL('image/jpeg', quality);
+        while (result.length > 190_000 && quality > 0.4) {
+          quality -= 0.15;
+          result = canvas.toDataURL('image/jpeg', quality);
+        }
+        resolve(result);
+      };
+      image.src = String(reader.result);
     };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('lecture'));
-    };
-    image.src = url;
+    reader.readAsDataURL(file);
   });
 }
 

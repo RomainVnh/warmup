@@ -160,9 +160,9 @@ export function Library({ initialQuery }: { initialQuery: string }) {
         <div className="pill-tabs small" role="tablist" aria-label="Trier par">
           {SORTS.map((o) => <button key={o.value} type="button" role="tab" aria-selected={sort === o.value} onClick={() => setSort(o.value)}>{o.label}</button>)}
         </div>
-        <button type="button" className="chip-btn" onClick={() => void addGame()}><Icon name="plus" size={13} />Ajouter</button>
+        <button type="button" className="tool-chip" onClick={() => void addGame()}><Icon name="plus" size={13} />Ajouter</button>
         <div className="menu" ref={filtersRef}>
-          <button type="button" className="chip-btn" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+          <button type="button" className="tool-chip" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
             <Icon name="sliders" size={13} />
             Filtres{activeFilters - Number(sort !== 'recent') - Number(source !== 'all') > 0 ? ` · ${activeFilters - Number(sort !== 'recent') - Number(source !== 'all')}` : ''}
           </button>

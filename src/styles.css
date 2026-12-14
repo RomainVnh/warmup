@@ -1124,7 +1124,7 @@ a.list-row .link { flex: none; }
 .glass-btn.icon { width: 50px; padding: 0; justify-content: center; }
 
 /* ───── Feuille de détails, sous le visuel ───── */
-.sheet { position: relative; z-index: 4; margin-top: -24px; padding: 28px calc(var(--rail-space) + 16px) 80px; background: var(--bg); border-radius: 22px 22px 0 0; }
+.sheet { position: relative; margin-top: -24px; padding: 28px calc(var(--rail-space) + 16px) 80px; background: var(--bg); border-radius: 22px 22px 0 0; }
 .sheet-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .sheet-title { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--panel-2); color: var(--text-2); font-size: 12px; font-weight: 500; }
@@ -1165,8 +1165,8 @@ a.list-row .link { flex: none; }
 .lib-search { width: 240px; height: 44px; border-radius: 999px; }
 .pill-tabs.small { margin: 0; padding: 4px; }
 .pill-tabs.small button { height: 34px; padding: 0 14px; }
-.chip-btn { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; }
-.chip-btn:hover { color: var(--text); background: var(--panel-2); }
+.tool-chip { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; }
+.tool-chip:hover { color: var(--text); background: var(--panel-2); }
 .lib-tools .pill-icon { width: 44px; height: 44px; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 18px; }
 @media (min-width: 1700px) { .lib-grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); } }
@@ -1206,12 +1206,84 @@ a.list-row .link { flex: none; }
 .wall-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px dashed var(--line-strong) !important; background: transparent !important; color: var(--text-2); }
 .wall-add:hover { color: var(--text); border-color: var(--text-2) !important; }
 
-/* Avatars à lettre : dégradé de gris à peine teinté, reflet, motif propre à chaque nom, initiale en Space Grotesk */
-.avatar.letter { background: var(--motif), radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.22), transparent 55%), linear-gradient(150deg, hsl(var(--h) 12% var(--l1)), hsl(var(--h) 12% var(--l2))); color: #fff; font-family: var(--body); font-weight: 600; font-size: 1.05em; letter-spacing: -0.02em; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 3px 10px rgba(0, 0, 0, 0.35); }
-.avatar.letter.off { filter: grayscale(1) brightness(0.8); }
+/* Avatars à lettre : taches de couleur fondues (deux couleurs vives sur une couleur de fond), placées selon le nom,
+   un reflet doux, et une grande initiale blanche en Space Grotesk. */
+.avatar.letter { background: radial-gradient(circle at var(--x1) var(--y1), var(--c1) 0, transparent 58%), radial-gradient(circle at var(--x2) var(--y2), var(--c2) 0, transparent 62%), conic-gradient(from var(--a), var(--c3), color-mix(in srgb, var(--c3) 55%, #000), var(--c3)); color: #fff; font-family: var(--body); font-weight: 700; letter-spacing: -0.03em; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -8px 18px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(0, 0, 0, 0.35); }
+.avatar.letter::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.35), transparent 45%); pointer-events: none; }
+.avatar.letter.off { filter: saturate(0.25) brightness(0.75); }
 .avatar.letter.off::after { content: none; }
-.avatar.letter.lg { font-size: 36px; }
+
 .friend-face.avatar.letter { width: 38px; height: 38px; font-size: 15px; opacity: 1; }
-.friend-dot:not(.on) .friend-face.avatar.letter { filter: grayscale(1) brightness(0.65); }
+.friend-dot:not(.on) .friend-face.avatar.letter { filter: saturate(0.25) brightness(0.7); }
 .friend-dot.on .friend-face.avatar.letter { filter: none; }
 .pill-profile .avatar.letter { font-size: 16px; }
+
+/* Profil : en-tête sobre, sans bannière */
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 28px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.profile-head .title { margin-top: 4px; }
+
+/* ───── Ordre d'affichage : un panneau ouvert passe toujours devant ─────
+   La scène d'un jeu garde ses calques pour elle (isolation) : la feuille de détails passe devant sans créer d'étage
+   à part, si bien que ce qui s'ouvre dedans (paramètres du jeu, collections) n'est plus coincé sous les rails.
+   Niveaux : bande de déplacement 20 < rails 30 < pastilles et logo 40 < élément qui a un panneau ouvert 55
+   < fenêtres (paramètres, lancement) 70 < messages 80. */
+.stage { isolation: isolate; }
+.corner-logo, .top-pills { z-index: 40; }
+.rail { z-index: 30; }
+.top-pills:has(.search-panel), .rail:has(.bell-panel), .rail:has([data-tip]:hover), .top-pills:has([data-tip]:hover) { z-index: 55; }
+.menu-panel, .filters-panel { z-index: 56; }
+.shell .main .menu:has(.menu-panel) { position: relative; z-index: 56; }
+.overlay, .game-screen, .silent-chip { z-index: 70; }
+.toast { z-index: 80; }
+/* Notifications ouvertes depuis le rail : centrées sur la hauteur de la fenêtre, jamais coupées en haut ou en bas. */
+.rail .bell { position: static; }
+.rail .bell-panel { top: 50%; bottom: auto; transform: translateY(-50%); max-height: calc(100vh - 110px); overflow-y: auto; }
+.rail .bell-panel .bell-list { max-height: none; }
+
+/* ───── Amis ───── */
+.fr-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.fr-head .sub { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.fr-online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.friends-page .pill-tabs { margin: 24px 0 26px; }
+.tab-count { font-family: var(--mono); font-size: 11px; opacity: 0.7; }
+.fr-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.fr-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 96px; padding: 0 14px 0 0; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); transition: border-color 0.15s, transform 0.15s; }
+.fr-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.fr-card.active { border-color: #fff; }
+.fr-card-art { position: absolute; inset: 0; z-index: 0; }
+.fr-card-art img, .fr-card-art .art-fallback { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; opacity: 0.32; }
+.fr-card-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 10, 12, 0.92) 30%, rgba(10, 10, 12, 0.55)); }
+.fr-card-main { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 16px 0 16px 16px; color: var(--text); }
+.fr-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fr-card-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-state-on { color: var(--text-2); }
+.fr-card-platform { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.fr-card:not(.on) { opacity: 0.78; }
+.fr-join { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #0a0a0b; font-weight: 600; font-size: 12px; cursor: pointer; }
+.fr-join:hover { background: #e9e9ec; }
+.fr-join:disabled { opacity: 0.5; cursor: default; }
+.avatar.md { width: 56px; height: 56px; font-size: 22px; }
+.avatar.md.on::after { width: 14px; height: 14px; right: 0; bottom: 0; border-width: 3px; }
+.avatar.xl.on::after { width: 20px; height: 20px; right: 2px; bottom: 2px; border-width: 4px; }
+
+/* Profil d'un ami : panneau qui glisse par-dessus la page, sans bannière */
+.drawer-back { position: fixed; inset: 0; z-index: 65; background: rgba(4, 4, 6, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: fade 0.18s ease-out; -webkit-app-region: no-drag; }
+.drawer { position: absolute; top: 14px; right: 14px; bottom: 14px; width: min(620px, calc(100vw - 140px)); overflow-y: auto; padding: 28px 28px 40px; border-radius: 22px; background: #0d0d10; border: 1px solid var(--line-strong); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); animation: drawer-in 0.22s ease-out; }
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer-close { position: absolute; top: 16px; right: 16px; background: var(--panel-2); }
+.drawer .fr-profile { margin: 0; }
+.drawer .fr-id { margin-top: 0; padding-top: 0; }
+.drawer .fr-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.drawer .fr-cols { grid-template-columns: 1fr; }
+/* Les blocs d'une page ne forment plus chacun un « étage » à part : leurs menus et panneaux peuvent passer devant
+   les rails et la bande du haut. Le halo d'ambiance éventuel reste derrière (z-index négatif). */
+.shell .page > *:not(.ambient) { z-index: auto; }
+.shell .page > .ambient { z-index: -1; }
+.shell .page > .drawer-back { position: fixed; z-index: 65; }
+/* Taille de l'initiale selon la taille de l'avatar */
+.avatar.letter { font-size: 15px; }
+.avatar.letter.sm { font-size: 12px; }
+.avatar.letter.md { font-size: 23px; }
+.avatar.letter.lg { font-size: 36px; }
+.avatar.letter.xl { font-size: 46px; }
+.profile-head { margin-bottom: 32px; }
