@@ -134,8 +134,8 @@ export function TopPills({ current }: { current: string }) {
 /** Logo en haut à gauche : retour à l'accueil. */
 export function CornerLogo() {
   return (
-    <a href="#/home" className={`corner-logo${isMac ? ' mac' : ''}`} aria-label="Warmup, accueil">
-      <Logo size={20} />
+    <a href="#/home" className="corner-logo" aria-label="Warmup, accueil">
+      <Logo size={22} />
     </a>
   );
 }

@@ -545,7 +545,7 @@ function createWindow(): void {
     center: true,
     // Sans cadre : le visuel du jeu occupe toute la fenêtre, les boutons de fenêtre sont dessinés par l'interface.
     // Sur Mac, les trois boutons du système restent en haut à gauche, posés sur le visuel.
-    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 18, y: 20 } } : { frame: false }),
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 96, y: 36 } } : { frame: false }),
     backgroundColor: '#09090B',
     title: 'Warmup',
     icon: iconFile,

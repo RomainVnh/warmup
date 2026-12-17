@@ -1027,8 +1027,7 @@ a.list-row .link { flex: none; }
 .corner-logo, .top-pills, .rail, .offline-bar, .toast, .overlay, .menu-panel, .search-panel, .bell-panel { -webkit-app-region: no-drag; }
 .glass, .pill, .rail, .corner-logo { background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
 
-.corner-logo { position: fixed; z-index: 30; top: 18px; left: 22px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
-.corner-logo.mac { left: 94px; }
+.corner-logo { position: fixed; z-index: 30; top: 13px; left: 22px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
 .corner-logo:hover { background: rgba(30, 30, 34, 0.75); }
 
 .top-pills { position: fixed; z-index: 30; top: 16px; right: 22px; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 180px); }
