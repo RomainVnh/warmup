@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { readWallpaper, type Game } from '../shared/types';
 import { useApp } from './context';
 import { GameLogo, Icon, PlayButton, StatusText, sourceLabel } from './ui';
@@ -34,6 +34,36 @@ export function iconOptions(game: Game, value: string | undefined): { id: string
 }
 
 /**
+ * Effet au défilement : quand on descend vers les informations du jeu, l'image s'enfonce, grossit un peu, se floute
+ * et s'assombrit, tandis que le logo et les boutons remontent en s'effaçant. L'avancement (0 à 1) est donné au CSS
+ * par la variable --defile, sans redessiner la page. Rien ne bouge si le système demande de réduire les animations.
+ */
+function useStageScroll() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const stage = ref.current;
+    if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const box = stage.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, -box.top / (box.height || 1)));
+      stage.style.setProperty('--defile', progress.toFixed(3));
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return ref;
+}
+
+/**
  * Le jeu en plein écran : son visuel occupe toute la fenêtre, et ce qu'il faut pour jouer se trouve en bas à gauche
  * (logo, temps de jeu, dernière partie, taille, « Jouer », « Favori »). La suite de la page apparaît en faisant défiler.
  */
@@ -41,6 +71,7 @@ export function GameStage({ game, kicker, extra }: { game: Game; kicker?: string
   const { play, favorites, toggleFavorite, installed, wallpapers } = useApp();
   const favorite = favorites.has(game.id);
   const src = wallpaperSrc(game, wallpapers[game.id]);
+  const stageRef = useStageScroll();
   const meta = [
     { icon: 'history' as const, text: game.hours ? `${game.hours.toLocaleString('fr-FR')} h de jeu` : 'Jamais joué' },
     { icon: 'play' as const, text: game.lastPlayed === 'Jamais lancé' ? 'Jamais lancé' : `Joué ${game.lastPlayed.toLowerCase()}` },
@@ -48,7 +79,7 @@ export function GameStage({ game, kicker, extra }: { game: Game; kicker?: string
     { icon: 'grid' as const, text: sourceLabel(game.source) }
   ];
   return (
-    <section className="stage" aria-label={game.title}>
+    <section ref={stageRef} className="stage" aria-label={game.title}>
       {src ? <img key={src} className="stage-img" src={src} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
       <div className="stage-fallback" aria-hidden="true" />
       <div className="stage-shade" />

@@ -1110,6 +1110,11 @@ a.list-row .link { flex: none; }
 .stage-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .stage-more { position: absolute; z-index: 3; left: 50%; bottom: 18px; width: 44px; height: 44px; display: grid; place-items: center; transform: translateX(-50%) rotate(-90deg); border-radius: 50%; color: var(--text-2); background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .stage-more:hover { color: var(--text); }
+/* Effet au défilement vers les informations du jeu (--defile, de 0 à 1, posé par GameStage). */
+.stage { --defile: 0; }
+.stage-img { translate: 0 calc(var(--defile) * 22%); scale: calc(1 + var(--defile) * 0.08); filter: blur(calc(var(--defile) * 10px)) brightness(calc(1 - var(--defile) * 0.55)); will-change: translate, scale, filter; }
+.stage-body { translate: 0 calc(var(--defile) * -60px); opacity: calc(1 - var(--defile) * 1.6); }
+.stage-more { opacity: calc(1 - var(--defile) * 4); }
 .stage-note { position: relative; z-index: 4; margin: -40px 0 0; padding: 0 calc(var(--rail-space) + 16px); color: var(--text-2); font-size: 13px; }
 /* Bouton « Jouer » : pastille blanche ; orange quand il y a d'abord quelque chose à corriger. */
 .shell .play { height: 50px; min-width: 150px; padding: 0 30px; border-radius: 999px; background: #fff; color: #0a0a0b; filter: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-family: var(--body); font-weight: 600; font-size: 14px; letter-spacing: 0.08em; }
